@@ -78,6 +78,14 @@ Element HitTest(const Layout& layout, float x, float y) {
 
 Box TrackOf(const Box& item) { return {item.x + 8, item.y + 38, item.w - 16, 4}; }
 
+bool OnSliderTrack(const Box& item, float x, float y) {
+    constexpr float kReachX = 10, kReachY = 10;
+    const Box track = TrackOf(item);
+    const float middle = track.y + track.h / 2;
+    return x >= track.x - kReachX && x <= track.x + track.w + kReachX &&
+           y >= middle - kReachY && y <= middle + kReachY;
+}
+
 int SliderValue(const Box& track, float x, int min, int max) {
     if (max <= min) return min;
     return int(std::lround(min + Fraction(track, x) * float(max - min)));
@@ -105,6 +113,11 @@ Element NextFocus(const Layout& layout, Element current, bool backwards,
         if (enabled(candidate)) return candidate;
     }
     return Element::None;
+}
+
+// Los fotogramas que ya iban de camino cuando llego el error no cuentan.
+void PhoneError::OnFrame(uint64_t frameMs) {
+    if (!text_.empty() && frameMs > since_ + 500) text_.clear();
 }
 
 ViewStatus DescribeView(const ViewInput& input) {

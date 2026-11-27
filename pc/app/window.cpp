@@ -113,7 +113,8 @@ private:
     std::optional<int> pendingQuality_;  // se aplica al soltar
 
     LinkState link_ = LinkState::NoDevice;
-    std::wstring phoneError_, cameraError_;
+    PhoneError phoneError_;
+    std::wstring cameraError_;
     std::wstring stats_;
 
     std::optional<FrameBusWriter> bus_;
@@ -184,7 +185,7 @@ UiState MainWindow::State() const {
     state.hover = hover_;
     state.focusVisible = focusVisible_;
     state.status = DescribeView(
-        {link_, VideoRecent(), phoneError_, cameraError_, controller_.NeedsRestart()});
+        {link_, VideoRecent(), phoneError_.Text(), cameraError_, controller_.NeedsRestart()});
     const bool ready = controller_.Camera() != nullptr;
     state.resolution = ready ? std::format(L"{}p", s.height) : L"—";
     state.fps = ready ? std::to_wstring(s.fps) : L"—";
@@ -361,11 +362,16 @@ void MainWindow::OnMouseDown(float x, float y) {
         return;
     }
     focus_ = element;
-    SetCapture(window_);
     if (IsSlider(element)) {
-        dragging_ = element;
-        DragTo(x);
+        // Un clic en el nombre o en el valor solo enfoca: no cambia nada.
+        for (const auto& [item, box] : CurrentLayout().items) {
+            if (item != element || !OnSliderTrack(box, x, y)) continue;
+            SetCapture(window_);
+            dragging_ = element;
+            DragTo(x);
+        }
     } else {
+        SetCapture(window_);
         pressed_ = element;
     }
     Redraw();
@@ -433,6 +439,7 @@ void MainWindow::OnPreview(const Nv12Frame& frame) {
 }
 
 void MainWindow::OnTick() {
+    phoneError_.OnFrame(lastPreview_);  // tambien con la ventana minimizada
     if (pipeline_) {
         const Stats stats = pipeline_->TakeStats();
         stats_ = link_ == LinkState::Connected
@@ -466,7 +473,7 @@ void MainWindow::StartVideo() {
     events.onState = [this](LinkState state) {
         Post([this, state] {
             link_ = state;
-            if (state == LinkState::Connected) phoneError_.clear();
+            if (state == LinkState::Connected) phoneError_.Clear();
             Redraw();
         });
     };
@@ -477,7 +484,7 @@ void MainWindow::StartVideo() {
     events.onFrame = [this](VideoFrame frame) { pipeline_->OnFrame(std::move(frame)); };
     events.onStatus = [this](const Status& status) {
         Post([this, text = status.text] {
-            phoneError_ = Wide(text);
+            phoneError_.Set(Wide(text), GetTickCount64());
             Redraw();
         });
     };
@@ -529,6 +536,7 @@ LRESULT MainWindow::Handle(UINT message, WPARAM wParam, LPARAM lParam) {
         case kRunTasks: RunTasks(); return 0;
         case kPreviewReady:
             previewPending_ = false;
+            phoneError_.OnFrame(lastPreview_);
             Redraw();
             return 0;
         case WM_DESTROY:

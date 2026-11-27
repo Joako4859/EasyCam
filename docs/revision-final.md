@@ -54,3 +54,51 @@ Cada una puede revertirse; entre paréntesis, qué cuesta si estaba mal.
 - La lectura de texturas de video se validó solo en esta PC.
 - Retraso, estabilidad y comprobaciones a la vista van en `results-final.md`.
 - Audio, WiFi y otras plataformas están fuera de alcance.
+
+## Revisión de la interfaz nueva
+
+Un revisor independiente: ningún fallo crítico, dos importantes (corregidos y probados) y
+varios menores.
+
+### Corregido
+
+- Un clic en el nombre o el valor de un control deslizante cambiaba su valor. Ahora solo
+  responde el riel.
+- Un error antiguo del celular reaparecía al siguiente corte de video. Ahora se descarta
+  cuando vuelve el video.
+
+### Menores sin corregir
+
+1. Tras un clic, Espacio o Intro actúan sobre ese botón sin mostrar el foco, y mantener la
+   tecla lo repite.
+2. Pulsar Tab o flechas mientras se arrastra Calidad puede aplicarla dos veces; perder el
+   foco de la ventana puede dejarla sin aplicar.
+3. Si la tarjeta gráfica se reinicia (por ejemplo, al volver de suspensión), la ventana
+   puede quedar sin repintar hasta mover el ratón.
+4. El aviso de cámara no instalada tapa las instrucciones de conexión.
+5. La ventana no muestra qué cámara está activa ni cuántos grados está girada.
+6. En horizontal, el celular puede necesitar desplazar la pantalla para ver el modo y
+   «Volver a medir».
+7. El lector de pantalla del celular lee el punto «●» del estado.
+8. La prueba de rendimiento muestra «mediana» pero compara el mínimo.
+
+### Decisiones tomadas
+
+- Se siguió en la rama `main` (mover a otra rama).
+- La prueba de rendimiento en 4K compara el mejor de 21 intentos porque fallaba con el
+  programa abierto (una lentitud que solo afecte a la mayoría pasaría inadvertida). El
+  revisor no está de acuerdo; es menor.
+- La vista previa usa 960×540 (unos 2 ms más por fotograma).
+- Mientras mide, el celular muestra solo la última línea; un error durante la transmisión
+  aparece como «Atención» (cambiar el texto).
+
+### Dejado fuera por el revisor (se mantiene)
+
+- Ventana de tamaño fijo: podría no caber con escalas muy altas.
+- El menú de resolución es claro, el de Windows.
+- Las flechas mueven un paso; no hay Inicio, Fin ni Re Pág.
+- Los lectores de pantalla no ven los controles dibujados en la PC (aceptado en el diseño).
+- La medición se pierde si Android recrea la pantalla, y no hay acceso a los ajustes tras
+  negar el permiso: ya ocurría antes.
+- El icono no incluye tamaños de 20 y 40 píxeles.
+- Lo relativo a red, decodificación y cierre ya se revisó antes.

@@ -33,3 +33,9 @@ Estado: **incompleta**. Equipo: PC con Windows 11 y Moto G60s (LineageOS, Androi
 - Tras reiniciar el celular, la ROM genérica de LineageOS no conserva la configuración y la
   depuración USB puede quedar apagada. El usuario lo atribuye al celular; al reactivarla, el
   programa reconecta solo.
+
+## Interfaz nueva, comprobada con el celular (versión compilada, antes de reinstalar)
+
+Cambio de cámara, girar, espejo, zoom, luz, calidad (un solo reinicio por arrastre), enfoque
+fijo, menú de resolución, Esc y Tab. Los clics en nombres y valores no cambian nada. La
+linterna no se probó.

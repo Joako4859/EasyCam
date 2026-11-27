@@ -83,6 +83,43 @@ void sliders() {
     CHECK(SliderX(track, 99, -12, 12) == 300);
 }
 
+// Un clic en el nombre o en el valor no mueve el control: solo el riel y su boton.
+void slider_hit_area() {
+    const Layout layout = ComputeLayout(kW, kH, true);
+    for (const auto& [element, box] : layout.items) {
+        if (element != Element::Zoom && element != Element::Exposure &&
+            element != Element::Quality)
+            continue;
+        const Box track = TrackOf(box);
+        const float middle = track.y + track.h / 2;
+        CHECK(!OnSliderTrack(box, box.x + 24, box.y + 12));          // el nombre
+        CHECK(!OnSliderTrack(box, box.x + box.w - 20, box.y + 12));  // el valor
+        CHECK(!OnSliderTrack(box, track.x + track.w / 2, box.y + box.h - 2));
+        CHECK(OnSliderTrack(box, track.x + track.w / 2, middle));
+        CHECK(OnSliderTrack(box, track.x + 1, middle - 9));
+        CHECK(OnSliderTrack(box, track.x - 6, middle));            // el boton en el extremo
+        CHECK(OnSliderTrack(box, track.x + track.w + 6, middle + 9));
+    }
+}
+
+// Un error se quita cuando vuelve el video y no reaparece en el siguiente corte.
+void phone_error() {
+    PhoneError error;
+    CHECK(error.Text().empty());
+    error.Set(L"x", 10000);
+    error.OnFrame(0);      // aun no llego ningun fotograma
+    error.OnFrame(9900);   // anterior al error
+    error.OnFrame(10200);  // ya iba de camino cuando llego el error
+    CHECK(error.Text() == L"x");
+    error.OnFrame(11000);
+    CHECK(error.Text().empty());
+    CHECK(DescribeView({LinkState::Connected, false, error.Text(), L"", false}).overlay.empty());
+    error.Set(L"y", 20000);
+    CHECK(error.Text() == L"y");
+    error.Clear();
+    CHECK(error.Text().empty());
+}
+
 void focus() {
     const Layout layout = ComputeLayout(kW, kH, true);
     auto all = [](Element) { return true; };
@@ -145,6 +182,8 @@ int main() {
     layout_closed();
     layout_open();
     sliders();
+    slider_hit_area();
+    phone_error();
     focus();
     status();
     next_camera();
