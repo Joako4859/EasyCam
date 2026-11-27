@@ -15,6 +15,7 @@
 #include <thread>
 
 #include "app/adb.h"
+#include "app/performance.h"
 #include "app/pipeline.h"
 #include "app/session.h"
 #include "app/vcam_host.h"
@@ -178,6 +179,8 @@ int wmain(int argc, wchar_t** argv) {
     _setmode(_fileno(stderr), _O_U16TEXT);
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 1;
     if (FAILED(MFStartup(MF_VERSION))) return 1;
+    // Sin esto, con la ventana en segundo plano el video cae a la mitad de los fps.
+    KeepRealtimePerformance();
     int result = 2;
     if (argc == 2 && std::wcscmp(argv[1], L"--test-pattern") == 0)
         result = RunTestPattern();
