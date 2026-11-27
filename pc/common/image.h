@@ -17,4 +17,7 @@ void FitInto(const Nv12View& src, uint32_t dstW, uint32_t dstH, Nv12Frame& out);
 // Imagen fija con el texto "SIN SEÑAL".
 void RenderPlaceholder(uint32_t w, uint32_t h, Nv12Frame& out);
 
+// Barras verticales que se desplazan con cada fotograma, para probar la camara.
+void RenderTestPattern(uint32_t w, uint32_t h, uint32_t frameIndex, Nv12Frame& out);
+
 }  // namespace wcu

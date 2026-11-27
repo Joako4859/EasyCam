@@ -27,3 +27,25 @@ endfunction()
 wcu_add_test(smoke_test tests/smoke_test.cpp)
 wcu_add_test(framebus_test tests/framebus_test.cpp)
 wcu_add_test(image_test tests/image_test.cpp)
+
+# Camara virtual (base: VCamSample, ver vcam/NOTICE)
+set(WCU_MF_LIBS mfplat mfuuid mfsensorgroup ksuser ole32 oleaut32 advapi32 runtimeobject)
+add_library(wcu_vcam_core STATIC
+    vcam/formats.cpp
+    vcam/frame_source.cpp
+    vcam/source.cpp)
+target_link_libraries(wcu_vcam_core PUBLIC wcu_common ${WCU_MF_LIBS})
+wcu_add_test(vcam_test tests/vcam_test.cpp)
+target_link_libraries(vcam_test PRIVATE wcu_vcam_core)
+
+add_library(webcam_vcam SHARED vcam/dllmain.cpp vcam/vcam.def)
+set_target_properties(webcam_vcam PROPERTIES OUTPUT_NAME vcam)
+target_link_libraries(webcam_vcam PRIVATE wcu_vcam_core)
+
+add_executable(webcam app/main.cpp app/vcam_host.cpp)
+target_link_libraries(webcam PRIVATE wcu_vcam_core)
+
+wcu_add_test(dll_test tests/dll_test.cpp)
+target_link_libraries(dll_test PRIVATE wcu_vcam_core)
+target_compile_definitions(dll_test PRIVATE WCU_VCAM_DLL=L"$<TARGET_FILE:webcam_vcam>")
+add_dependencies(dll_test webcam_vcam)

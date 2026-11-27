@@ -168,4 +168,28 @@ void RenderPlaceholder(uint32_t w, uint32_t h, Nv12Frame& out) {
     }
 }
 
+
+void RenderTestPattern(uint32_t w, uint32_t h, uint32_t frameIndex, Nv12Frame& out) {
+    // Blanco, amarillo, cian, verde, magenta, rojo, azul, negro (BT.601, rango de video).
+    struct Color {
+        uint8_t y, u, v;
+    };
+    constexpr Color kBars[8] = {{235, 128, 128}, {210, 16, 146},  {170, 166, 16}, {145, 54, 34},
+                                {106, 202, 222}, {81, 90, 240},   {41, 240, 110}, {16, 128, 128}};
+    Resize(out, w, h);
+    uint8_t* y = out.data.data();
+    uint8_t* uv = y + size_t(w) * h;
+    const uint32_t shift = uint32_t((uint64_t(frameIndex) * 8) % w);
+    for (uint32_t x = 0; x < w; ++x) {
+        const Color& color = kBars[uint64_t((x + shift) % w) * 8 / w];
+        y[x] = color.y;
+        if (x % 2 == 0) {
+            uv[x] = color.u;
+            uv[x + 1] = color.v;
+        }
+    }
+    for (uint32_t row = 1; row < h; ++row) std::memcpy(y + size_t(row) * w, y, w);
+    for (uint32_t row = 1; row < h / 2; ++row) std::memcpy(uv + size_t(row) * w, uv, w);
+}
+
 }  // namespace wcu
