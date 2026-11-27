@@ -120,6 +120,21 @@ void fit_downscale_keeps_gradient() {
     CHECK(Y(out, 639, 359) >= 253);
 }
 
+// Para la vista previa de la ventana.
+void bgra() {
+    Nv12Frame f = Solid(4, 2, 235, 128, 128);
+    std::vector<uint32_t> out;
+    ConvertToBgra(f.View(), out);
+    CHECK(out.size() == 8 && out[0] == 0xFFFFFFFF && out[7] == 0xFFFFFFFF);
+    f = Solid(4, 2, 16, 128, 128);
+    ConvertToBgra(f.View(), out);
+    CHECK(out[0] == 0xFF000000);
+    f = Solid(4, 2, 81, 90, 240);  // rojo
+    ConvertToBgra(f.View(), out);
+    const uint32_t r = (out[3] >> 16) & 255, g = (out[3] >> 8) & 255, b = out[3] & 255;
+    CHECK(r >= 250 && g <= 5 && b <= 5);
+}
+
 void placeholder() {
     Nv12Frame out;
     RenderPlaceholder(640, 480, out);
@@ -149,5 +164,6 @@ int main() {
     fit_same_size();
     fit_downscale_keeps_gradient();
     placeholder();
+    bgra();
     return check_result();
 }

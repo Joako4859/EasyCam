@@ -43,10 +43,12 @@ add_library(webcam_vcam SHARED vcam/dllmain.cpp vcam/vcam.def)
 set_target_properties(webcam_vcam PROPERTIES OUTPUT_NAME vcam)
 target_link_libraries(webcam_vcam PRIVATE wcu_vcam_core)
 
-add_executable(webcam app/main.cpp app/vcam_host.cpp)
+add_executable(webcam app/main.cpp app/vcam_host.cpp app/window.cpp)
 # "webcam.exe" ya lo usa otro programa (Sony Imaging Edge Webcam).
 set_target_properties(webcam PROPERTIES OUTPUT_NAME webcam-usb)
-target_link_libraries(webcam PRIVATE wcu_vcam_core)
+# Sin consola; se conserva wmain como entrada.
+target_link_options(webcam PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup)
+target_link_libraries(webcam PRIVATE wcu_vcam_core comctl32 gdi32 user32)
 
 wcu_add_test(dll_test tests/dll_test.cpp)
 target_link_libraries(dll_test PRIVATE wcu_vcam_core)
@@ -65,18 +67,20 @@ target_compile_definitions(protocol_test PRIVATE
 # Programa de la PC
 add_library(wcu_app STATIC
     app/adb.cpp
+    app/controller.cpp
     app/decoder.cpp
     app/frame_queue.cpp
     app/performance.cpp
     app/pipeline.cpp
-    app/session.cpp)
+    app/session.cpp
+    app/settings.cpp)
 target_link_libraries(wcu_app PUBLIC wcu_common ws2_32 winmm d3d11 wmcodecdspuuid ${WCU_MF_LIBS})
 target_link_libraries(webcam PRIVATE wcu_app)
 wcu_add_test(adb_test tests/adb_test.cpp)
 target_link_libraries(adb_test PRIVATE wcu_app)
 wcu_add_test(session_test tests/session_test.cpp)
 target_link_libraries(session_test PRIVATE wcu_app)
-foreach(name frame_queue_test decoder_test pipeline_test performance_test)
+foreach(name frame_queue_test decoder_test pipeline_test performance_test settings_test)
     wcu_add_test(${name} tests/${name}.cpp)
     target_link_libraries(${name} PRIVATE wcu_app)
 endforeach()

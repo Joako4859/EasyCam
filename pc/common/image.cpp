@@ -192,4 +192,22 @@ void RenderTestPattern(uint32_t w, uint32_t h, uint32_t frameIndex, Nv12Frame& o
     for (uint32_t row = 1; row < h / 2; ++row) std::memcpy(uv + size_t(row) * w, uv, w);
 }
 
+
+void ConvertToBgra(const Nv12View& src, std::vector<uint32_t>& out) {
+    out.resize(size_t(src.width) * src.height);
+    uint32_t* pixel = out.data();
+    auto channel = [](int value) { return uint32_t(std::clamp(value >> 8, 0, 255)); };
+    for (uint32_t row = 0; row < src.height; ++row) {
+        const uint8_t* y = src.y + size_t(row) * src.stride;
+        const uint8_t* uv = src.uv + size_t(row / 2) * src.stride;
+        for (uint32_t x = 0; x < src.width; ++x) {
+            const int c = 298 * (y[x] - 16) + 128;
+            const int d = uv[x & ~1u] - 128;
+            const int e = uv[x | 1u] - 128;
+            *pixel++ = 0xFF000000u | (channel(c + 409 * e) << 16) |
+                       (channel(c - 100 * d - 208 * e) << 8) | channel(c + 516 * d);
+        }
+    }
+}
+
 }  // namespace wcu
