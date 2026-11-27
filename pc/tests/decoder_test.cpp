@@ -74,6 +74,23 @@ void garbage(H264Decoder& decoder) {
     CHECK(!out.empty());
 }
 
+// Un buffer de 4K son 12 MB: se reutiliza en lugar de reservar uno por fotograma.
+void reuses_recycled_buffers(H264Decoder& decoder) {
+    const auto stream = test::EncodeSolid(1280, 720, 10, 120);
+    CHECK(decoder.Configure(stream.config));
+    std::vector<Nv12Frame> out;
+    size_t next = 0;
+    while (out.empty() && next < stream.frames.size()) decoder.Decode(stream.frames[next++], out);
+    CHECK(!out.empty());
+    if (out.empty()) return;
+    const uint8_t* buffer = out[0].data.data();
+    decoder.Recycle(out);
+    CHECK(out.empty());
+    while (out.empty() && next < stream.frames.size()) decoder.Decode(stream.frames[next++], out);
+    CHECK(!out.empty() && out[0].data.data() == buffer);
+    CHECK(!out.empty() && std::abs(int(out[0].data[360 * 1280 + 640]) - 120) <= 4);
+}
+
 void unconfigured() {
     auto decoder = H264Decoder::Create();
     CHECK(decoder != nullptr);
@@ -96,6 +113,7 @@ int main() {
             uhd(*decoder);
             config_without_csd(*decoder);
             garbage(*decoder);
+            reuses_recycled_buffers(*decoder);
             std::printf("decodificacion por hardware: %s\n", decoder->Hardware() ? "si" : "no");
         } else {
             CHECK(false);

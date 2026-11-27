@@ -101,7 +101,7 @@ void Pipeline::Run() {
             if (!frame) continue;
             if (waitingForKey && !frame->key) continue;
 
-            decoded.clear();
+            if (decoder) decoder->Recycle(decoded);
             if (!ready || !decoder->Decode(*frame, decoded)) {
                 // Se empieza de nuevo desde el siguiente fotograma clave.
                 ready = decoder && active && decoder->Configure(*active);

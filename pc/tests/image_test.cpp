@@ -81,6 +81,45 @@ void transform_with_stride() {
     CHECK(Chroma(out) == Bytes{20, 21, 10, 11});
 }
 
+// Compara con la definicion pixel a pixel, con tamanos que no son multiplos de los
+// bloques internos y filas con relleno.
+void transforms_match_definition() {
+    for (auto [w, h] : {std::pair<uint32_t, uint32_t>{2, 2}, {70, 38}, {130, 66}, {64, 128}}) {
+        const uint32_t stride = w + 6;
+        Bytes y(size_t(stride) * h), uv(size_t(stride) * h / 2);
+        for (size_t i = 0; i < y.size(); ++i) y[i] = uint8_t(i * 7 + i / 251);
+        for (size_t i = 0; i < uv.size(); ++i) uv[i] = uint8_t(i * 11 + i / 241);
+        for (Rotation r : {Rotation::R0, Rotation::R90, Rotation::R180, Rotation::R270}) {
+            for (bool mirrored : {false, true}) {
+                Nv12Frame out;
+                Transform({y.data(), uv.data(), w, h, stride}, r, mirrored, out);
+                const bool swap = r == Rotation::R90 || r == Rotation::R270;
+                const uint32_t ow = swap ? h : w, oh = swap ? w : h;
+                CHECK(out.width == ow && out.height == oh);
+                int wrong = 0;
+                for (uint32_t plane = 0; plane < 2; ++plane) {
+                    const uint32_t d = plane + 1;  // la croma va a mitad de resolucion
+                    const uint32_t pw = w / d, ph = h / d, bytes = d;
+                    for (uint32_t oy = 0; oy < oh / d; ++oy) {
+                        for (uint32_t ox = 0; ox < ow / d; ++ox) {
+                            const uint32_t rx = mirrored ? ow / d - 1 - ox : ox;
+                            uint32_t sx = rx, sy = oy;
+                            if (r == Rotation::R90) { sx = oy; sy = ph - 1 - rx; }
+                            if (r == Rotation::R180) { sx = pw - 1 - rx; sy = ph - 1 - oy; }
+                            if (r == Rotation::R270) { sx = pw - 1 - oy; sy = rx; }
+                            const uint8_t* source = (plane ? uv.data() : y.data()) + size_t(sy) * stride + size_t(sx) * bytes;
+                            const size_t base = plane ? size_t(ow) * oh : 0;
+                            const uint8_t* target = out.data.data() + base + size_t(oy) * ow + size_t(ox) * bytes;
+                            for (uint32_t b = 0; b < bytes; ++b) wrong += source[b] != target[b];
+                        }
+                    }
+                }
+                CHECK(wrong == 0);
+            }
+        }
+    }
+}
+
 void fit_portrait_into_landscape() {
     Nv12Frame src = Solid(1080, 1920, 200, 90, 160);
     Nv12Frame out;
@@ -159,6 +198,7 @@ int main() {
     rotations();
     mirror();
     transform_with_stride();
+    transforms_match_definition();
     fit_portrait_into_landscape();
     fit_upscale();
     fit_same_size();

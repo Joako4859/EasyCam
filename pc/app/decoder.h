@@ -25,6 +25,8 @@ public:
     bool Configure(const VideoConfig& config);
     // Anade a out los fotogramas que salgan. false: error; hace falta Configure.
     bool Decode(const VideoFrame& frame, std::vector<Nv12Frame>& out);
+    // Recupera los buferes de fotogramas ya usados para no reservar otros; vacia frames.
+    void Recycle(std::vector<Nv12Frame>& frames);
     bool Hardware() const { return hardware_; }
 
 private:
@@ -38,6 +40,7 @@ private:
     winrt::com_ptr<IMFDXGIDeviceManager> manager_;
     winrt::com_ptr<IMFTransform> transform_;
     std::vector<uint8_t> pendingCsd_;
+    std::vector<std::vector<uint8_t>> spare_;
     uint32_t codedWidth_ = 0, codedHeight_ = 0;
     uint32_t left_ = 0, top_ = 0, width_ = 0, height_ = 0;  // zona visible
     bool hardware_ = false;

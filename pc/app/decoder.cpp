@@ -144,6 +144,12 @@ bool H264Decoder::Decode(const VideoFrame& frame, std::vector<Nv12Frame>& out) {
     return true;
 }
 
+void H264Decoder::Recycle(std::vector<Nv12Frame>& frames) {
+    for (Nv12Frame& frame : frames)
+        if (spare_.size() < 4 && !frame.data.empty()) spare_.push_back(std::move(frame.data));
+    frames.clear();
+}
+
 bool H264Decoder::Drain(std::vector<Nv12Frame>& out) {
     for (;;) {
         MFT_OUTPUT_STREAM_INFO info{};
@@ -173,6 +179,10 @@ bool H264Decoder::Drain(std::vector<Nv12Frame>& out) {
         }
         if (FAILED(hr)) return false;
         Nv12Frame frame;
+        if (!spare_.empty()) {
+            frame.data = std::move(spare_.back());
+            spare_.pop_back();
+        }
         if (!Copy(sample ? sample.get() : produced.get(), frame)) return false;
         out.push_back(std::move(frame));
     }

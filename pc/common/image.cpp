@@ -17,24 +17,67 @@ void Resize(Nv12Frame& out, uint32_t width, uint32_t height) {
     out.data.resize(size_t(width) * height * 3 / 2);
 }
 
-// Un plano de elementos de `Bytes` bytes (1 para Y, 2 para el par UV).
-template <int Bytes>
+// Un plano de elementos del tipo Element (un byte de Y, o el par UV en dos bytes).
+// Debe ser rapido: en 4K quedan pocos milisegundos por fotograma.
+template <class Element>
 void TransformPlane(const uint8_t* src, uint32_t srcStride, uint32_t width, uint32_t height,
                     Rotation r, bool mirror, uint8_t* dst) {
     const bool swap = r == Rotation::R90 || r == Rotation::R270;
     const uint32_t outW = swap ? height : width;
     const uint32_t outH = swap ? width : height;
-    for (uint32_t y = 0; y < outH; ++y) {
-        for (uint32_t x = 0; x < outW; ++x, dst += Bytes) {
-            const uint32_t rx = mirror ? outW - 1 - x : x;
-            uint32_t sx = rx, sy = y;
-            switch (r) {
-                case Rotation::R0: break;
-                case Rotation::R90: sx = y; sy = height - 1 - rx; break;
-                case Rotation::R180: sx = width - 1 - rx; sy = height - 1 - y; break;
-                case Rotation::R270: sx = width - 1 - y; sy = rx; break;
+
+    // Origen del pixel (0,0) de salida y cuanto se avanza en la fuente al moverse un
+    // pixel a la derecha (dx) o una fila hacia abajo (dy), en bytes.
+    const ptrdiff_t pixel = sizeof(Element), row = srcStride;
+    const ptrdiff_t lastColumn = ptrdiff_t(width - 1) * pixel;
+    const ptrdiff_t lastRow = ptrdiff_t(height - 1) * row;
+    ptrdiff_t origin = 0, dx = pixel, dy = row;
+    switch (r) {
+        case Rotation::R0:
+            if (mirror) origin = lastColumn, dx = -pixel;
+            break;
+        case Rotation::R180:
+            origin = lastRow + (mirror ? 0 : lastColumn);
+            dx = mirror ? pixel : -pixel;
+            dy = -row;
+            break;
+        case Rotation::R90:
+            origin = mirror ? 0 : lastRow;
+            dx = mirror ? row : -row;
+            dy = pixel;
+            break;
+        case Rotation::R270:
+            origin = lastColumn + (mirror ? lastRow : 0);
+            dx = mirror ? -row : row;
+            dy = -pixel;
+            break;
+    }
+    const uint8_t* start = src + origin;
+    Element* out = reinterpret_cast<Element*>(dst);
+
+    if (!swap) {
+        // Las filas siguen siendo filas: se copian o se invierten enteras.
+        for (uint32_t y = 0; y < outH; ++y, out += outW) {
+            const Element* first = reinterpret_cast<const Element*>(start + ptrdiff_t(y) * dy);
+            if (dx > 0)
+                std::memcpy(out, first, size_t(outW) * sizeof(Element));
+            else
+                std::reverse_copy(first - (outW - 1), first + 1, out);
+        }
+        return;
+    }
+    // Al girar 90 grados se recorre por bloques para aprovechar la cache.
+    constexpr uint32_t kBlock = 32;
+    for (uint32_t top = 0; top < outH; top += kBlock) {
+        const uint32_t bottom = std::min(top + kBlock, outH);
+        for (uint32_t left = 0; left < outW; left += kBlock) {
+            const uint32_t right = std::min(left + kBlock, outW);
+            for (uint32_t y = top; y < bottom; ++y) {
+                const uint8_t* from = start + ptrdiff_t(y) * dy + ptrdiff_t(left) * dx;
+                Element* to = out + size_t(y) * outW + left;
+                for (uint32_t x = left; x < right; ++x, from += dx)
+                    *to++ = *reinterpret_cast<const Element*>(from);
             }
-            std::memcpy(dst, src + size_t(sy) * srcStride + size_t(sx) * Bytes, Bytes);
         }
     }
 }
@@ -109,8 +152,8 @@ void Transform(const Nv12View& src, Rotation r, bool mirror, Nv12Frame& out) {
     Resize(out, swap ? src.height : src.width, swap ? src.width : src.height);
     uint8_t* y = out.data.data();
     uint8_t* uv = y + size_t(out.width) * out.height;
-    TransformPlane<1>(src.y, src.stride, src.width, src.height, r, mirror, y);
-    TransformPlane<2>(src.uv, src.stride, src.width / 2, src.height / 2, r, mirror, uv);
+    TransformPlane<uint8_t>(src.y, src.stride, src.width, src.height, r, mirror, y);
+    TransformPlane<uint16_t>(src.uv, src.stride, src.width / 2, src.height / 2, r, mirror, uv);
 }
 
 void FitInto(const Nv12View& src, uint32_t dstW, uint32_t dstH, Nv12Frame& out) {
