@@ -84,3 +84,6 @@ foreach(name frame_queue_test decoder_test pipeline_test performance_test settin
     wcu_add_test(${name} tests/${name}.cpp)
     target_link_libraries(${name} PRIVATE wcu_app)
 endforeach()
+add_test(NAME installer_files_test COMMAND ${CMAKE_COMMAND}
+    -DINSTALLERS=${CMAKE_CURRENT_SOURCE_DIR}/../installer
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_files_test.cmake)
