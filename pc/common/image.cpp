@@ -1,0 +1,171 @@
+#include "common/image.h"
+
+#include <algorithm>
+#include <array>
+#include <cstring>
+#include <vector>
+
+namespace wcu {
+namespace {
+
+constexpr uint8_t kBlackY = 16;
+constexpr uint8_t kNeutralUv = 128;
+
+void Resize(Nv12Frame& out, uint32_t width, uint32_t height) {
+    out.width = width;
+    out.height = height;
+    out.data.resize(size_t(width) * height * 3 / 2);
+}
+
+// Un plano de elementos de `Bytes` bytes (1 para Y, 2 para el par UV).
+template <int Bytes>
+void TransformPlane(const uint8_t* src, uint32_t srcStride, uint32_t width, uint32_t height,
+                    Rotation r, bool mirror, uint8_t* dst) {
+    const bool swap = r == Rotation::R90 || r == Rotation::R270;
+    const uint32_t outW = swap ? height : width;
+    const uint32_t outH = swap ? width : height;
+    for (uint32_t y = 0; y < outH; ++y) {
+        for (uint32_t x = 0; x < outW; ++x, dst += Bytes) {
+            const uint32_t rx = mirror ? outW - 1 - x : x;
+            uint32_t sx = rx, sy = y;
+            switch (r) {
+                case Rotation::R0: break;
+                case Rotation::R90: sx = y; sy = height - 1 - rx; break;
+                case Rotation::R180: sx = width - 1 - rx; sy = height - 1 - y; break;
+                case Rotation::R270: sx = width - 1 - y; sy = rx; break;
+            }
+            std::memcpy(dst, src + size_t(sy) * srcStride + size_t(sx) * Bytes, Bytes);
+        }
+    }
+}
+
+struct Tap {
+    uint32_t first, second;
+    uint32_t weight;  // peso de `second`, de 0 a 256
+};
+
+// Posiciones de origen para un eje, alineando los centros de los pixeles.
+std::vector<Tap> MakeTaps(uint32_t from, uint32_t to) {
+    std::vector<Tap> taps(to);
+    for (uint32_t i = 0; i < to; ++i) {
+        int64_t position = (int64_t(2 * i + 1) * from * 256) / (2 * int64_t(to)) - 128;
+        position = std::clamp<int64_t>(position, 0, int64_t(from - 1) * 256);
+        const uint32_t first = uint32_t(position / 256);
+        taps[i] = {first, std::min(first + 1, from - 1), uint32_t(position % 256)};
+    }
+    return taps;
+}
+
+// Escalado bilineal de un plano a un rectangulo del destino.
+template <int Bytes>
+void ScalePlane(const uint8_t* src, uint32_t srcStride, uint32_t srcW, uint32_t srcH,
+                uint8_t* dst, uint32_t dstStride, uint32_t dstW, uint32_t dstH) {
+    const std::vector<Tap> columns = MakeTaps(srcW, dstW);
+    const std::vector<Tap> rows = MakeTaps(srcH, dstH);
+    for (uint32_t y = 0; y < dstH; ++y, dst += dstStride) {
+        const uint8_t* top = src + size_t(rows[y].first) * srcStride;
+        const uint8_t* bottom = src + size_t(rows[y].second) * srcStride;
+        const uint32_t wy = rows[y].weight;
+        uint8_t* out = dst;
+        for (const Tap& c : columns) {
+            for (int b = 0; b < Bytes; ++b) {
+                const size_t a = size_t(c.first) * Bytes + b;
+                const size_t z = size_t(c.second) * Bytes + b;
+                const uint32_t upper = top[a] * (256 - c.weight) + top[z] * c.weight;
+                const uint32_t lower = bottom[a] * (256 - c.weight) + bottom[z] * c.weight;
+                *out++ = uint8_t((upper * (256 - wy) + lower * wy + 32768) >> 16);
+            }
+        }
+    }
+}
+
+uint32_t NearestEven(double value, uint32_t limit) {
+    const uint32_t even = uint32_t(value / 2.0 + 0.5) * 2;
+    return std::clamp<uint32_t>(even, 2, limit);
+}
+
+// Fuente de 5x9: las dos primeras filas solo las usa la tilde de la ene.
+struct Glyph {
+    std::array<uint8_t, 9> rows;  // bit 4 = columna izquierda
+};
+
+constexpr Glyph kS{{0, 0, 0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E}};
+constexpr Glyph kI{{0, 0, 0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E}};
+constexpr Glyph kN{{0, 0, 0x11, 0x19, 0x19, 0x15, 0x13, 0x13, 0x11}};
+constexpr Glyph kSpace{{0, 0, 0, 0, 0, 0, 0, 0, 0}};
+constexpr Glyph kE{{0, 0, 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}};
+constexpr Glyph kEnye{{0x0D, 0x16, 0x11, 0x19, 0x19, 0x15, 0x13, 0x13, 0x11}};
+constexpr Glyph kA{{0, 0, 0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}};
+constexpr Glyph kL{{0, 0, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F}};
+
+constexpr std::array<Glyph, 9> kText{kS, kI, kN, kSpace, kS, kE, kEnye, kA, kL};
+constexpr uint32_t kGlyphW = 5, kGlyphH = 9, kAdvance = 6;
+constexpr uint32_t kTextW = uint32_t(kText.size()) * kAdvance - 1;
+
+}  // namespace
+
+void Transform(const Nv12View& src, Rotation r, bool mirror, Nv12Frame& out) {
+    const bool swap = r == Rotation::R90 || r == Rotation::R270;
+    Resize(out, swap ? src.height : src.width, swap ? src.width : src.height);
+    uint8_t* y = out.data.data();
+    uint8_t* uv = y + size_t(out.width) * out.height;
+    TransformPlane<1>(src.y, src.stride, src.width, src.height, r, mirror, y);
+    TransformPlane<2>(src.uv, src.stride, src.width / 2, src.height / 2, r, mirror, uv);
+}
+
+void FitInto(const Nv12View& src, uint32_t dstW, uint32_t dstH, Nv12Frame& out) {
+    Resize(out, dstW, dstH);
+    uint8_t* y = out.data.data();
+    uint8_t* uv = y + size_t(dstW) * dstH;
+
+    if (src.width == dstW && src.height == dstH) {
+        for (uint32_t row = 0; row < dstH; ++row)
+            std::memcpy(y + size_t(row) * dstW, src.y + size_t(row) * src.stride, dstW);
+        for (uint32_t row = 0; row < dstH / 2; ++row)
+            std::memcpy(uv + size_t(row) * dstW, src.uv + size_t(row) * src.stride, dstW);
+        return;
+    }
+
+    std::memset(y, kBlackY, size_t(dstW) * dstH);
+    std::memset(uv, kNeutralUv, size_t(dstW) * dstH / 2);
+    if (src.width < 2 || src.height < 2) return;
+
+    const double scale = std::min(double(dstW) / src.width, double(dstH) / src.height);
+    const uint32_t width = NearestEven(src.width * scale, dstW);
+    const uint32_t height = NearestEven(src.height * scale, dstH);
+    const uint32_t left = (dstW - width) / 2 & ~1u;
+    const uint32_t top = (dstH - height) / 2 & ~1u;
+
+    ScalePlane<1>(src.y, src.stride, src.width, src.height,
+                  y + size_t(top) * dstW + left, dstW, width, height);
+    ScalePlane<2>(src.uv, src.stride, src.width / 2, src.height / 2,
+                  uv + size_t(top / 2) * dstW + left, dstW, width / 2, height / 2);
+}
+
+void RenderPlaceholder(uint32_t w, uint32_t h, Nv12Frame& out) {
+    Resize(out, w, h);
+    uint8_t* y = out.data.data();
+    std::memset(y, 32, size_t(w) * h);
+    std::memset(y + size_t(w) * h, kNeutralUv, size_t(w) * h / 2);
+
+    const uint32_t scale = std::min(w * 2 / 3 / kTextW, h / 2 / kGlyphH);
+    if (scale == 0) {
+        // Demasiado pequena para el texto: una franja clara en el centro.
+        std::memset(y + size_t(h / 2) * w, 200, w);
+        return;
+    }
+    const uint32_t left = (w - kTextW * scale) / 2;
+    const uint32_t top = (h - kGlyphH * scale) / 2;
+    for (uint32_t letter = 0; letter < kText.size(); ++letter) {
+        for (uint32_t row = 0; row < kGlyphH; ++row) {
+            for (uint32_t column = 0; column < kGlyphW; ++column) {
+                if (!(kText[letter].rows[row] & (0x10 >> column))) continue;
+                const uint32_t x = left + (letter * kAdvance + column) * scale;
+                for (uint32_t line = 0; line < scale; ++line)
+                    std::memset(y + size_t(top + row * scale + line) * w + x, 235, scale);
+            }
+        }
+    }
+}
+
+}  // namespace wcu

@@ -9,7 +9,8 @@ add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 enable_testing()
 
 add_library(wcu_common STATIC
-    common/framebus.cpp)
+    common/framebus.cpp
+    common/image.cpp)
 target_include_directories(wcu_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(wcu_common PUBLIC shell32 ole32)
 
@@ -25,3 +26,4 @@ endfunction()
 
 wcu_add_test(smoke_test tests/smoke_test.cpp)
 wcu_add_test(framebus_test tests/framebus_test.cpp)
+wcu_add_test(image_test tests/image_test.cpp)
