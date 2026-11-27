@@ -61,3 +61,14 @@ add_test(NAME installer_names_test COMMAND ${CMAKE_COMMAND}
 wcu_add_test(protocol_test tests/protocol_test.cpp)
 target_compile_definitions(protocol_test PRIVATE
     WCU_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../protocol/vectors")
+
+# Programa de la PC
+add_library(wcu_app STATIC
+    app/adb.cpp
+    app/session.cpp)
+target_link_libraries(wcu_app PUBLIC wcu_common ws2_32)
+target_link_libraries(webcam PRIVATE wcu_app)
+wcu_add_test(adb_test tests/adb_test.cpp)
+target_link_libraries(adb_test PRIVATE wcu_app)
+wcu_add_test(session_test tests/session_test.cpp)
+target_link_libraries(session_test PRIVATE wcu_app)
