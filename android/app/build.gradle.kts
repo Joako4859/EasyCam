@@ -21,6 +21,13 @@ android {
     }
 }
 
+// Las pruebas del protocolo leen los mismos ejemplos de bytes que las de C++.
+tasks.withType<Test>().configureEach {
+    val vectors = rootProject.file("../protocol/vectors")
+    inputs.dir(vectors)
+    systemProperty("wcu.vectors", vectors.absolutePath)
+}
+
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }

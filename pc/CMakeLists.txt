@@ -10,7 +10,8 @@ enable_testing()
 
 add_library(wcu_common STATIC
     common/framebus.cpp
-    common/image.cpp)
+    common/image.cpp
+    common/protocol.cpp)
 target_include_directories(wcu_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(wcu_common PUBLIC shell32 ole32)
 
@@ -56,3 +57,7 @@ add_test(NAME installer_names_test COMMAND ${CMAKE_COMMAND}
     -DPROGRAM=$<TARGET_FILE_BASE_NAME:webcam>
     -DINSTALLERS=${CMAKE_CURRENT_SOURCE_DIR}/../installer
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_names_test.cmake)
+
+wcu_add_test(protocol_test tests/protocol_test.cpp)
+target_compile_definitions(protocol_test PRIVATE
+    WCU_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../protocol/vectors")
