@@ -14,17 +14,40 @@ import java.util.concurrent.TimeUnit
 
 private const val AVC = MediaFormat.MIMETYPE_VIDEO_AVC
 
+/**
+ * Entrega la configuracion del codificador (SPS/PPS) antes del primer fotograma. Segun el
+ * equipo llega en el formato de salida o en un bufer marcado como configuracion.
+ */
+class ConfigEmitter(private val onConfig: (ByteArray) -> Unit) {
+    private var last: ByteArray? = null
+
+    fun offer(csd: ByteArray) {
+        if (csd.isEmpty() || last?.contentEquals(csd) == true) return
+        last = csd
+        onConfig(csd)
+    }
+
+    /** Si no llego nada, avisa igualmente: los SPS/PPS van dentro de los fotogramas clave. */
+    fun beforeFrame() {
+        if (last != null) return
+        val empty = ByteArray(0)
+        last = empty
+        onConfig(empty)
+    }
+}
+
 /** Codificador H.264 de baja latencia que recibe la camara por [inputSurface]. */
 class VideoEncoder(
     mode: Mode,
     bitrate: Int,
-    private val onConfig: (ByteArray) -> Unit,
+    onConfig: (ByteArray) -> Unit,
     private val onFrame: (VideoFrame) -> Unit,
     private val onError: (String) -> Unit = {},
 ) {
     private val thread = HandlerThread("encoder").apply { start() }
     private val handler = Handler(thread.looper)
     private val codec: MediaCodec = MediaCodec.createEncoderByType(AVC)
+    private val config = ConfigEmitter(onConfig)
 
     @Volatile
     private var stopped = false
@@ -39,7 +62,7 @@ class VideoEncoder(
                     ByteArray(buffer.remaining()).also { buffer.duplicate().get(it) }
                 }
             }
-            onConfig(parts.fold(ByteArray(0)) { all, part -> all + part })
+            config.offer(parts.fold(ByteArray(0)) { all, part -> all + part })
         }
 
         override fun onOutputBufferAvailable(
@@ -51,11 +74,16 @@ class VideoEncoder(
             try {
                 val buffer = codec.getOutputBuffer(index)
                 val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                if (buffer != null && info.size > 0 && !isConfig) {
+                if (buffer != null && info.size > 0) {
                     buffer.position(info.offset).limit(info.offset + info.size)
                     val data = ByteArray(info.size).also { buffer.get(it) }
-                    val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
-                    onFrame(VideoFrame(info.presentationTimeUs, key, data))
+                    if (isConfig) {
+                        config.offer(data)
+                    } else {
+                        config.beforeFrame()
+                        val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+                        onFrame(VideoFrame(info.presentationTimeUs, key, data))
+                    }
                 }
                 codec.releaseOutputBuffer(index, false)
             } catch (e: IllegalStateException) {

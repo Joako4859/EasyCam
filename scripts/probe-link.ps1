@@ -66,7 +66,15 @@ try {
         switch ($m.Type) {
             7 { $config = $true
                 "CONFIG: $([BitConverter]::ToUInt16($m.Payload, 0))x$([BitConverter]::ToUInt16($m.Payload, 2)) a $($m.Payload[4]) fps, $($m.Payload.Length - 5) bytes SPS/PPS" }
-            8 { if ($null -eq $clock) { $clock = [Diagnostics.Stopwatch]::StartNew() }
+            8 { if ($null -eq $clock) {
+                    $clock = [Diagnostics.Stopwatch]::StartNew()
+                    # Tipos NAL al principio del primer fotograma (7 = SPS, 8 = PPS, 5 = clave).
+                    $d = $m.Payload; $types = @()
+                    for ($k = 9; $k -lt [Math]::Min($d.Length - 4, 200); $k++) {
+                        if ($d[$k] -eq 0 -and $d[$k+1] -eq 0 -and $d[$k+2] -eq 1) { $types += ($d[$k+3] -band 31) }
+                    }
+                    "Primer fotograma, NAL: $($types -join ', ')"
+                }
                 $frames++; $bytes += $m.Payload.Length; if ($m.Payload[8] -band 1) { $keys++ } }
             9 { throw "STATUS $($m.Payload[0]): $([Text.Encoding]::UTF8.GetString($m.Payload, 2, $m.Payload[1]))" }
         }
