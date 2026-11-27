@@ -26,3 +26,10 @@ Estado: **incompleta**. Equipo: PC con Windows 11 y Moto G60s (LineageOS, Androi
 | Mismo retraso al minuto 1 y al 30 | Pendiente |
 | Desconectar y reconectar 5 veces | Pendiente |
 | La cámara desaparece al cerrar el programa | Pendiente |
+
+## Observaciones del usuario (2026-11-27)
+
+- Con la versión instalada, «anda bien».
+- Tras reiniciar el celular, la ROM genérica de LineageOS no conserva la configuración y la
+  depuración USB puede quedar apagada. El usuario lo atribuye al celular; al reactivarla, el
+  programa reconecta solo.
