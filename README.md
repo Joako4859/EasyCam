@@ -37,11 +37,24 @@ que termine.
 4. En el navegador, elige la cámara **Webcam USB**.
 
 La cámara existe solo mientras el programa de la PC está abierto. Pon el celular en
-horizontal; si la imagen sale girada, usa **Rotar**.
+horizontal; si la imagen sale girada, usa **Girar**.
 
 La primera vez que el programa conoce tu celular puede pedir que lo reinicies para ofrecer
 resoluciones superiores a 1080p. El navegador y cada sitio deciden la calidad que envían a
 la otra persona; normalmente la reducen.
+
+### Botones del programa
+
+| Botón | Qué hace |
+|---|---|
+| Cámara | Cambia entre la frontal y la trasera |
+| Girar | Gira la imagen 90° cada vez |
+| Espejo | Invierte la imagen de lado a lado |
+| Ajustes | Abre el panel: resolución, fotogramas, zoom, luz, calidad, enfoque fijo y linterna |
+
+Los controles atenuados son los que esa cámara no admite. Con el teclado: **Tab** para
+moverte, **Espacio** o **Intro** para pulsar, flechas para los controles deslizantes y
+**Esc** para cerrar los ajustes.
 
 ## Si algo falla
 
