@@ -1,16 +1,12 @@
 // Mide que combinaciones de camara, resolucion y fps funcionan de verdad en este equipo.
 package dev.webcamusb
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
-import android.hardware.camera2.params.OutputConfiguration
-import android.hardware.camera2.params.SessionConfiguration
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
@@ -21,10 +17,6 @@ import android.os.SystemClock
 import android.util.Range
 import android.util.Size
 import android.view.Surface
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executor
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 
 val CANDIDATE_SIZES = listOf(640 to 480, 1280 to 720, 1920 to 1080, 2560 to 1440, 3840 to 2160)
 val CANDIDATE_FPS = listOf(30, 60)
@@ -158,7 +150,6 @@ class CameraProbe(private val context: Context) {
     }
 
     /** Fotogramas que salen del codificador durante 2 s, contados desde el primero. */
-    @SuppressLint("MissingPermission")
     private fun countFrames(id: String, mode: Mode, range: Pair<Int, Int>, handler: Handler): Int {
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         var surface: Surface? = null
@@ -172,7 +163,7 @@ class CameraProbe(private val context: Context) {
             val input = codec.createInputSurface()
             surface = input
             codec.start()
-            val camera = open(id, handler)
+            val camera = openCamera(manager, id, handler)
             device = camera
             val session = createSession(camera, input, handler)
             val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
@@ -210,63 +201,6 @@ class CameraProbe(private val context: Context) {
             frames++
         }
         return frames
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun open(id: String, handler: Handler): CameraDevice {
-        val done = CountDownLatch(1)
-        val result = AtomicReference<CameraDevice?>()
-        val abandoned = java.util.concurrent.atomic.AtomicBoolean()
-        manager.openCamera(
-            id,
-            object : CameraDevice.StateCallback() {
-                override fun onOpened(camera: CameraDevice) {
-                    if (abandoned.get()) camera.close() else result.set(camera)
-                    done.countDown()
-                }
-
-                override fun onDisconnected(camera: CameraDevice) {
-                    camera.close()
-                    done.countDown()
-                }
-
-                override fun onError(camera: CameraDevice, error: Int) {
-                    camera.close()
-                    done.countDown()
-                }
-            },
-            handler,
-        )
-        if (!done.await(4, TimeUnit.SECONDS)) abandoned.set(true)
-        return result.get() ?: throw IllegalStateException("no se pudo abrir la cámara")
-    }
-
-    private fun createSession(
-        camera: CameraDevice,
-        surface: Surface,
-        handler: Handler,
-    ): CameraCaptureSession {
-        val done = CountDownLatch(1)
-        val result = AtomicReference<CameraCaptureSession?>()
-        camera.createCaptureSession(
-            SessionConfiguration(
-                SessionConfiguration.SESSION_REGULAR,
-                listOf(OutputConfiguration(surface)),
-                Executor { handler.post(it) },
-                object : CameraCaptureSession.StateCallback() {
-                    override fun onConfigured(session: CameraCaptureSession) {
-                        result.set(session)
-                        done.countDown()
-                    }
-
-                    override fun onConfigureFailed(session: CameraCaptureSession) {
-                        done.countDown()
-                    }
-                },
-            ),
-        )
-        done.await(4, TimeUnit.SECONDS)
-        return result.get() ?: throw IllegalStateException("la cámara rechazó el modo")
     }
 }
 
