@@ -11,7 +11,7 @@ $source = @(
 ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $source) { throw 'No se encuentra vcam.dll. Compila el proyecto primero.' }
 
-if (Get-Process -Name 'webcam' -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'webcam-usb' -ErrorAction SilentlyContinue) {
     throw 'Cierra el programa Webcam USB antes de instalar.'
 }
 

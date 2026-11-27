@@ -64,7 +64,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && std::wcscmp(argv[1], L"--test-pattern") == 0)
         result = RunTestPattern();
     else
-        std::wprintf(L"Uso: webcam.exe --test-pattern\n");
+        std::wprintf(L"Uso: webcam-usb.exe --test-pattern\n");
     CoUninitialize();
     return result;
 }

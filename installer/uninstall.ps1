@@ -6,7 +6,7 @@ $target = Join-Path $env:ProgramFiles 'WebcamUsb'
 $data = Join-Path $env:ProgramData 'WebcamUsb'
 $dll = Join-Path $target 'vcam.dll'
 
-if (Get-Process -Name 'webcam' -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'webcam-usb' -ErrorAction SilentlyContinue) {
     throw 'Cierra el programa Webcam USB antes de desinstalar.'
 }
 

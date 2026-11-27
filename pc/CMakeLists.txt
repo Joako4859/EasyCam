@@ -43,9 +43,16 @@ set_target_properties(webcam_vcam PROPERTIES OUTPUT_NAME vcam)
 target_link_libraries(webcam_vcam PRIVATE wcu_vcam_core)
 
 add_executable(webcam app/main.cpp app/vcam_host.cpp)
+# "webcam.exe" ya lo usa otro programa (Sony Imaging Edge Webcam).
+set_target_properties(webcam PROPERTIES OUTPUT_NAME webcam-usb)
 target_link_libraries(webcam PRIVATE wcu_vcam_core)
 
 wcu_add_test(dll_test tests/dll_test.cpp)
 target_link_libraries(dll_test PRIVATE wcu_vcam_core)
 target_compile_definitions(dll_test PRIVATE WCU_VCAM_DLL=L"$<TARGET_FILE:webcam_vcam>")
 add_dependencies(dll_test webcam_vcam)
+
+add_test(NAME installer_names_test COMMAND ${CMAKE_COMMAND}
+    -DPROGRAM=$<TARGET_FILE_BASE_NAME:webcam>
+    -DINSTALLERS=${CMAKE_CURRENT_SOURCE_DIR}/../installer
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_names_test.cmake)
