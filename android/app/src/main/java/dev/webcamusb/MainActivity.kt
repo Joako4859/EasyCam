@@ -4,9 +4,15 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
@@ -22,41 +28,79 @@ const val LOG_TAG = "WebcamUsb"
 private const val ASK_TO_MEASURE = 1
 private const val ASK_TO_STREAM = 2
 
+private val BACKGROUND = Color.parseColor("#0F1115")
+private val TEXT = Color.parseColor("#E8EAF0")
+private val MUTED = Color.parseColor("#A0A8BA")
+private val ACCENT = Color.parseColor("#6F4EF2")
+private val GOOD = Color.parseColor("#4ADEA8")
+
 class MainActivity : Activity() {
 
-    private lateinit var status: TextView
-    private lateinit var streamButton: Button
-    private lateinit var measureButton: Button
-    private lateinit var output: TextView
+    private lateinit var title: TextView
+    private lateinit var mainButton: Button
+    private lateinit var detail: TextView
+    private lateinit var remeasure: Button
+    private lateinit var progress: TextView
     private val store by lazy { CapsStore(filesDir) }
     private var measuring = false
+    private var measured = false
+    private var problem: String? = null // fallo de la medicion o de permisos
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private fun label(size: Float, color: Int) = TextView(this).apply {
+        textSize = size
+        setTextColor(color)
+        gravity = Gravity.CENTER
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        status = TextView(this).apply { textSize = 20f }
-        streamButton = Button(this).apply {
-            setOnClickListener {
-                if (StreamService.running) {
-                    stopService(Intent(this@MainActivity, StreamService::class.java))
-                } else {
-                    withPermissions(ASK_TO_STREAM)
-                }
+        title = label(18f, MUTED)
+        mainButton = Button(this).apply {
+            textSize = 20f
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            stateListAnimator = null
+            val circle = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(ACCENT)
             }
+            background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), circle, null)
         }
-        measureButton = Button(this).apply {
-            text = "Medir cámara"
+        detail = label(15f, MUTED)
+        remeasure = Button(this).apply {
+            text = "Volver a medir"
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(MUTED)
+            background = RippleDrawable(ColorStateList.valueOf(0x30FFFFFF), null, null)
             setOnClickListener { withPermissions(ASK_TO_MEASURE) }
         }
-        output = TextView(this).apply { textSize = 15f }
+        progress = label(12f, MUTED)
+
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 32, 32, 32)
-            addView(status, MATCH_PARENT, WRAP_CONTENT)
-            addView(streamButton, MATCH_PARENT, WRAP_CONTENT)
-            addView(measureButton, MATCH_PARENT, WRAP_CONTENT)
-            addView(output, MATCH_PARENT, WRAP_CONTENT)
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            addView(title, MATCH_PARENT, WRAP_CONTENT)
+            addView(
+                mainButton,
+                LinearLayout.LayoutParams(dp(200), dp(200)).apply {
+                    topMargin = dp(40)
+                    bottomMargin = dp(32)
+                },
+            )
+            addView(detail, MATCH_PARENT, WRAP_CONTENT)
+            addView(
+                remeasure,
+                LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { topMargin = dp(40) },
+            )
+            addView(progress, MATCH_PARENT, WRAP_CONTENT)
         }
         val root = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(BACKGROUND)
             addView(column)
             // Sin esto, Android 15 o posterior dibuja bajo las barras del sistema.
             setOnApplyWindowInsetsListener { view, insets ->
@@ -65,13 +109,13 @@ class MainActivity : Activity() {
                 WindowInsets.CONSUMED
             }
         }
+        window.decorView.setBackgroundColor(BACKGROUND)
         setContentView(root)
-        output.text = store.load()?.let(::describe)
-            ?: "Toca «Medir cámara» una vez. Tarda un par de minutos."
     }
 
     override fun onStart() {
         super.onStart()
+        measured = store.load() != null
         StreamService.listener = { runOnUiThread(::refresh) }
         refresh()
     }
@@ -82,11 +126,25 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        status.text = StreamService.state
-        streamButton.text = if (StreamService.running) "Detener" else "Iniciar"
-        streamButton.isEnabled = !measuring
-        // La medicion y la transmision no pueden usar la camara a la vez.
-        measureButton.isEnabled = !measuring && !StreamService.running
+        val screen = screenFor(StreamService.running, measuring, measured, StreamService.state)
+        title.text = "● ${screen.title}"
+        title.setTextColor(if (screen.live) GOOD else MUTED)
+        mainButton.text = screen.button
+        mainButton.isEnabled = screen.action != Action.NONE
+        mainButton.alpha = if (mainButton.isEnabled) 1f else 0.5f
+        mainButton.setOnClickListener {
+            problem = null
+            when (screen.action) {
+                Action.MEASURE -> withPermissions(ASK_TO_MEASURE)
+                Action.START -> withPermissions(ASK_TO_STREAM)
+                Action.STOP -> stopService(Intent(this, StreamService::class.java))
+                Action.NONE -> {}
+            }
+        }
+        detail.text = problem ?: screen.detail
+        detail.setTextColor(TEXT.takeIf { screen.live } ?: MUTED)
+        remeasure.visibility = if (screen.showRemeasure) View.VISIBLE else View.GONE
+        progress.visibility = if (measuring) View.VISIBLE else View.GONE
     }
 
     private fun withPermissions(request: Int) {
@@ -109,32 +167,32 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             proceed(requestCode)
         } else {
-            output.text = "Sin permiso de cámara la aplicación no puede funcionar."
+            problem = "Sin permiso de cámara la aplicación no puede funcionar."
+            refresh()
         }
     }
 
     private fun proceed(request: Int) {
-        if (request == ASK_TO_MEASURE) {
+        if (request == ASK_TO_MEASURE || store.load() == null) {
             measure()
-            return
-        }
-        if (store.load() == null) {
-            output.text = "Primero toca «Medir cámara»."
             return
         }
         startForegroundService(Intent(this, StreamService::class.java))
     }
 
     private fun measure() {
+        if (measuring) return
         measuring = true
-        refresh()
+        problem = null
+        progress.text = ""
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        output.text = "Midiendo… deja el teléfono quieto, con luz y sin salir de la app.\n"
+        refresh()
         thread(name = "medicion") {
             val result = runCatching {
                 val caps = CameraProbe(applicationContext).run { line ->
                     Log.i(LOG_TAG, line)
-                    runOnUiThread { output.append("$line\n") }
+                    // Solo la ultima linea: la lista entera distrae.
+                    runOnUiThread { progress.text = line }
                 }
                 // Una medicion sin resultados no borra la anterior.
                 if (caps.cameras.isNotEmpty()) store.save(caps)
@@ -142,23 +200,22 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 measuring = false
-                refresh()
+                measured = store.load() != null
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                val summary = result.fold(::describe) { "La medición falló: ${it.message}" }
-                summary.lines().forEach { Log.i(LOG_TAG, it) }
-                output.text = "$summary\n\n${output.text}"
+                problem = result.fold(
+                    { if (it.cameras.isEmpty()) "Ningún modo funcionó." else null },
+                    { "La medición falló: ${it.message}" },
+                )
+                result.getOrNull()?.let { describe(it).lines() }
+                    ?.forEach { Log.i(LOG_TAG, it) }
+                refresh()
             }
         }
     }
 
-    private fun describe(caps: Caps): String {
-        if (caps.cameras.isEmpty()) return "Ningún modo funcionó."
-        return caps.cameras.joinToString("\n\n", prefix = "RESULTADO\n") { camera ->
-            val modes = camera.modes.joinToString("\n") {
-                "  ${it.width}x${it.height} a ${it.fps} fps"
-            }
-            "${facingName(camera.facing)} (cámara ${camera.id}), zoom " +
-                "${camera.zoomMin}–${camera.zoomMax}:\n$modes"
+    private fun describe(caps: Caps): String =
+        caps.cameras.joinToString("\n", prefix = "RESULTADO\n") { camera ->
+            val modes = camera.modes.joinToString { "${it.width}x${it.height}@${it.fps}" }
+            "${facingName(camera.facing)} (${camera.id}): $modes"
         }
-    }
 }
