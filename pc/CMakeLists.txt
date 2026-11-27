@@ -44,12 +44,12 @@ set_target_properties(webcam_vcam PROPERTIES OUTPUT_NAME vcam)
 target_link_libraries(webcam_vcam PRIVATE wcu_vcam_core)
 
 enable_language(RC)
-add_executable(webcam app/main.cpp app/vcam_host.cpp app/window.cpp app/app.rc)
+add_executable(webcam app/main.cpp app/vcam_host.cpp app/window.cpp app/renderer.cpp app/app.rc)
 # "webcam.exe" ya lo usa otro programa (Sony Imaging Edge Webcam).
 set_target_properties(webcam PROPERTIES OUTPUT_NAME webcam-usb)
 # Sin consola; se conserva wmain como entrada.
 target_link_options(webcam PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup)
-target_link_libraries(webcam PRIVATE wcu_vcam_core comctl32 gdi32 user32)
+target_link_libraries(webcam PRIVATE wcu_vcam_core d2d1 dwrite dwmapi user32 gdi32)
 
 wcu_add_test(dll_test tests/dll_test.cpp)
 target_link_libraries(dll_test PRIVATE wcu_vcam_core)
