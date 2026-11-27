@@ -10,6 +10,18 @@ const CameraInfo* Controller::Camera() const {
     return nullptr;
 }
 
+std::optional<std::string> Controller::NextCamera() const {
+    const size_t count = caps_.cameras.size();
+    for (size_t i = 0; i < count; ++i) {
+        if (caps_.cameras[i].id != settings_.cameraId) continue;
+        for (size_t step = 1; step < count; ++step) {
+            const CameraInfo& other = caps_.cameras[(i + step) % count];
+            if (!other.modes.empty()) return other.id;
+        }
+    }
+    return std::nullopt;
+}
+
 std::vector<std::pair<uint16_t, uint16_t>> Controller::Sizes() const {
     std::vector<std::pair<uint16_t, uint16_t>> sizes;
     if (const CameraInfo* camera = Camera()) {

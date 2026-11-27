@@ -74,6 +74,7 @@ add_library(wcu_app STATIC
     app/performance.cpp
     app/pipeline.cpp
     app/session.cpp
+    app/ui_model.cpp
     app/settings.cpp)
 target_link_libraries(wcu_app PUBLIC wcu_common ws2_32 winmm d3d11 wmcodecdspuuid ${WCU_MF_LIBS})
 target_link_libraries(webcam PRIVATE wcu_app)
@@ -81,7 +82,7 @@ wcu_add_test(adb_test tests/adb_test.cpp)
 target_link_libraries(adb_test PRIVATE wcu_app)
 wcu_add_test(session_test tests/session_test.cpp)
 target_link_libraries(session_test PRIVATE wcu_app)
-foreach(name frame_queue_test decoder_test pipeline_test performance_test settings_test)
+foreach(name frame_queue_test decoder_test pipeline_test performance_test settings_test ui_model_test)
     wcu_add_test(${name} tests/${name}.cpp)
     target_link_libraries(${name} PRIVATE wcu_app)
 endforeach()

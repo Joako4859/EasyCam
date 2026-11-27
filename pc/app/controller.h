@@ -32,6 +32,8 @@ public:
     const Settings& settings() const { return settings_; }
     const Caps& caps() const { return caps_; }
     const CameraInfo* Camera() const;  // null hasta recibir las capacidades
+    // La siguiente camara con modos, en circulo; vacio si no hay otra.
+    std::optional<std::string> NextCamera() const;
     std::vector<std::pair<uint16_t, uint16_t>> Sizes() const;
     std::vector<uint8_t> Rates() const;  // para el tamano elegido
     // El celular ofrece mas de lo que la camara virtual se creo ofreciendo.
