@@ -61,7 +61,7 @@ class StreamService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         return Notification.Builder(this, "stream")
-            .setSmallIcon(android.R.drawable.presence_video_online)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Webcam USB activa")
             .setContentIntent(open)
             .setOngoing(true)
