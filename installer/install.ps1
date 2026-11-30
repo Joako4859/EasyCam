@@ -8,21 +8,17 @@ $shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\We
 
 $files = @(
     'webcam-usb.exe', 'vcam.dll', 'adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll',
-    'webcam-usb.apk', 'install.ps1', 'uninstall.ps1', 'README.md'
+    'webcam-usb.apk', 'install.ps1', 'uninstall.ps1', 'get-adb.ps1', 'README.md'
 )
 
 # Se instala desde la carpeta empaquetada: la de este script o dist\WebcamUsb.
 $source = @($PSScriptRoot, (Join-Path $PSScriptRoot '..\dist\WebcamUsb')) |
     Where-Object { Test-Path -LiteralPath (Join-Path $_ 'webcam-usb.exe') } | Select-Object -First 1
 if (-not $source) { throw 'No hay nada que instalar. Ejecuta antes installer\package.ps1.' }
-$missing = $files | Where-Object { -not (Test-Path -LiteralPath (Join-Path $source $_)) }
-if ($missing) {
-    $hint = ''
-    if ($missing -contains 'adb.exe') {
-        $hint = ' Copia adb.exe, AdbWinApi.dll y AdbWinUsbApi.dll desde las platform-tools de Android (ver README.md).'
-    }
-    throw "Faltan archivos en ${source}: $($missing -join ', ').$hint"
-}
+# La descarga publicada no trae adb: se conserva el instalado o se baja de Google.
+$adbFiles = @('adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll')
+$missing = $files | Where-Object { $_ -notin $adbFiles -and -not (Test-Path -LiteralPath (Join-Path $source $_)) }
+if ($missing) { throw "Faltan archivos en ${source}: $($missing -join ', ')." }
 if ((Resolve-Path -LiteralPath $source).Path -eq $target) {
     throw 'Ejecuta el instalador desde la carpeta empaquetada, no desde la instalada.'
 }
@@ -35,6 +31,16 @@ if (Get-Process -Name 'webcam-usb' -ErrorAction SilentlyContinue) {
 $installedAdb = Join-Path $target 'adb.exe'
 if (Test-Path -LiteralPath $installedAdb) { & $installedAdb kill-server }
 
+# Se descarga antes de cambiar nada: si no se aceptan las condiciones, todo queda como estaba.
+$inSource = @($adbFiles | Where-Object { Test-Path -LiteralPath (Join-Path $source $_) }).Count
+$inTarget = @($adbFiles | Where-Object { Test-Path -LiteralPath (Join-Path $target $_) }).Count
+$downloaded = $false
+if ($inSource -lt $adbFiles.Count -and $inTarget -lt $adbFiles.Count) {
+    New-Item -ItemType Directory -Force -Path $target | Out-Null
+    & (Join-Path $source 'get-adb.ps1') -Destination $target
+    $downloaded = $true
+}
+
 # Los servicios de camara cargan la DLL; se detienen y Windows los inicia cuando hacen falta.
 foreach ($name in 'FrameServerMonitor', 'FrameServer') {
     Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
@@ -45,6 +51,8 @@ New-Item -ItemType Directory -Force -Path $target | Out-Null
 foreach ($name in @($files) + @('NOTICE-platform-tools.txt', 'NOTICE-vcam.txt')) {
     $from = Join-Path $source $name
     if (-not (Test-Path -LiteralPath $from)) { continue }
+    # Una copia suelta o incompleta de adb no pisa la que se acaba de verificar.
+    if ($downloaded -and ($name -in $adbFiles -or $name -eq 'NOTICE-platform-tools.txt')) { continue }
     try {
         Copy-Item -LiteralPath $from -Destination (Join-Path $target $name) -Force
     } catch {

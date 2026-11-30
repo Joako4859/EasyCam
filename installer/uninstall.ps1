@@ -8,7 +8,7 @@ $shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\We
 
 $files = @(
     'webcam-usb.exe', 'vcam.dll', 'adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll',
-    'webcam-usb.apk', 'install.ps1', 'uninstall.ps1', 'README.md'
+    'webcam-usb.apk', 'install.ps1', 'uninstall.ps1', 'get-adb.ps1', 'README.md'
 )
 
 if (Get-Process -Name 'webcam-usb' -ErrorAction SilentlyContinue) {

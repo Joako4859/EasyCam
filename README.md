@@ -20,32 +20,34 @@ aparece en el navegador como **Webcam USB**.
 No hace falta compilar nada.
 
 La app del celular también se publica suelta (`EasyCam-x.y.z.apk`): puedes descargarla en el
-celular e instalarla desde ahí. La PC sigue necesitando el ZIP y `adb` (paso 3), que es lo
-que mantiene la conexión por USB cada vez que usas la cámara.
+celular e instalarla desde ahí. La PC sigue necesitando el ZIP.
 
 1. Descarga `EasyCam-x.y.z.zip` desde la
    [última versión](https://github.com/Joako4859/EasyCam/releases/latest).
 2. Haz clic derecho en el ZIP, entra en *Propiedades* y, si aparece, marca
    **Desbloquear**. Después descomprímelo.
-3. Descarga **SDK Platform-Tools para Windows** de la
-   [página oficial de Android](https://developer.android.com/tools/releases/platform-tools),
-   descomprímelo y copia `adb.exe`, `AdbWinApi.dll` y `AdbWinUsbApi.dll` en la carpeta del
-   paso 2. `adb` es la herramienta de Google que comunica la PC con el celular.
-4. Conecta el celular y acepta *¿Permitir depuración por USB?*, marcando *Permitir
-   siempre*.
-5. Abre PowerShell **como administrador**, entra en la carpeta con `cd` y ejecuta:
+3. Conecta el celular.
+4. Abre PowerShell **como administrador**, entra en la carpeta con `cd` y ejecuta:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1
    ```
 
-6. Abre la app **Webcam USB** en el celular, toca **Medir cámara** una vez y espera a que
+5. El instalador necesita `adb`, la herramienta de Google que comunica la PC con el celular.
+   Te mostrará el enlace a las condiciones del SDK de Android; si las aceptas, escribe
+   `ACEPTO`. La descargará de Google y comprobará que esté firmada por Google.
+6. Acepta en el celular *¿Permitir depuración por USB?*, marcando *Permitir siempre*. Si el
+   instalador avisa que no pudo instalar la app, vuelve a ejecutarlo.
+7. Abre la app **Webcam USB** en el celular, toca **Medir cámara** una vez y espera a que
    termine.
+
+Sin Internet, puedes copiar tú `adb.exe`, `AdbWinApi.dll` y `AdbWinUsbApi.dll` de las
+[Platform-Tools](https://developer.android.com/tools/releases/platform-tools) en la carpeta
+antes de ejecutar el instalador.
 
 `-ExecutionPolicy Bypass` permite ese script solo en esa ejecución; no cambia la
 configuración de Windows. Con el celular conectado, instala también la app. El programa no
-está firmado, así que Windows puede mostrar advertencias. Si el instalador no puede acceder
-al celular porque pide autorización, acéptala y vuelve a ejecutarlo.
+está firmado, así que Windows puede mostrar advertencias.
 
 ## Uso diario
 

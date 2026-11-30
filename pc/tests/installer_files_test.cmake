@@ -2,7 +2,7 @@
 # Uso: cmake -DINSTALLERS=<carpeta> -P este_archivo
 cmake_minimum_required(VERSION 3.25)
 set(required webcam-usb.exe vcam.dll adb.exe AdbWinApi.dll AdbWinUsbApi.dll webcam-usb.apk
-    install.ps1 uninstall.ps1 README.md)
+    install.ps1 uninstall.ps1 get-adb.ps1 README.md)
 
 foreach(script package.ps1 install.ps1 uninstall.ps1)
     if(NOT EXISTS "${INSTALLERS}/${script}")

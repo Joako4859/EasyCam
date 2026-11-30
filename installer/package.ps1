@@ -9,7 +9,7 @@ $dist = Join-Path $root 'dist\WebcamUsb'
 # Los mismos nombres que usan install.ps1 y uninstall.ps1.
 $files = @(
     'webcam-usb.exe', 'vcam.dll', 'adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll',
-    'webcam-usb.apk', 'install.ps1', 'uninstall.ps1', 'README.md'
+    'webcam-usb.apk', 'install.ps1', 'uninstall.ps1', 'get-adb.ps1', 'README.md'
 )
 
 function Invoke-Step([scriptblock]$Step) {
@@ -33,6 +33,7 @@ $sources = @{
     'webcam-usb.apk'   = "$root\android\app\build\outputs\apk\debug\app-debug.apk"
     'install.ps1'      = "$root\installer\install.ps1"
     'uninstall.ps1'    = "$root\installer\uninstall.ps1"
+    'get-adb.ps1'      = "$root\installer\get-adb.ps1"
     'README.md'        = "$root\README.md"
 }
 
