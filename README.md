@@ -5,29 +5,43 @@ aparece en el navegador como **Webcam USB**.
 
 ## Requisitos
 
-- Windows 11.
-- Android 12 o posterior. Probado en un Moto G60s con LineageOS (Android 16).
+- Windows 11 de 64 bits.
+- Android 12 o posterior. Solo se ha probado en un Moto G60s con LineageOS (Android 16);
+  en otros celulares puede comportarse distinto.
 - Un cable USB que transmita datos.
 
 ## Preparar el celular (una sola vez)
 
 1. En *Ajustes > Información del teléfono*, toca 7 veces *Número de compilación*.
 2. En *Opciones para desarrolladores*, activa **Depuración USB**.
-3. Conecta el cable y acepta *¿Permitir depuración por USB?*, marcando *Permitir siempre*.
 
-## Instalar
+## Descargar e instalar
 
-Abre PowerShell **como administrador** y ejecuta, ajustando la ruta a la carpeta:
+No hace falta compilar nada.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File E:\webcam-usb\dist\WebcamUsb\install.ps1
-```
+1. Descarga `EasyCam-x.y.z.zip` desde la
+   [última versión](https://github.com/Joako4859/EasyCam/releases/latest).
+2. Haz clic derecho en el ZIP, entra en *Propiedades* y, si aparece, marca
+   **Desbloquear**. Después descomprímelo.
+3. Descarga **SDK Platform-Tools para Windows** de la
+   [página oficial de Android](https://developer.android.com/tools/releases/platform-tools),
+   descomprímelo y copia `adb.exe`, `AdbWinApi.dll` y `AdbWinUsbApi.dll` en la carpeta del
+   paso 2. `adb` es la herramienta de Google que comunica la PC con el celular.
+4. Conecta el celular y acepta *¿Permitir depuración por USB?*, marcando *Permitir
+   siempre*.
+5. Abre PowerShell **como administrador**, entra en la carpeta con `cd` y ejecuta:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   ```
+
+6. Abre la app **Webcam USB** en el celular, toca **Medir cámara** una vez y espera a que
+   termine.
 
 `-ExecutionPolicy Bypass` permite ese script solo en esa ejecución; no cambia la
-configuración de Windows. Con el celular conectado, instala también la app.
-
-Después, abre la app **Webcam USB** en el celular, toca **Medir cámara** una vez y espera a
-que termine.
+configuración de Windows. Con el celular conectado, instala también la app. El programa no
+está firmado, así que Windows puede mostrar advertencias. Si el instalador no puede acceder
+al celular porque pide autorización, acéptala y vuelve a ejecutarlo.
 
 ## Uso diario
 
@@ -82,8 +96,9 @@ La app del celular se quita como cualquier otra. Los ajustes quedan en
 ## Compilar
 
 Necesita Visual Studio Build Tools 2022, JDK 17, el SDK de Android y Gradle en las rutas de
-`scripts\env.ps1`. `sh scripts/test.sh all` compila y prueba; `installer\package.ps1` arma
-`dist\WebcamUsb`.
+`scripts\env.ps1` y `scripts/test.sh`; ajústalas a tu equipo. `sh scripts/test.sh all`
+compila y prueba; `installer\package.ps1` arma `dist\WebcamUsb` y
+`installer\release.ps1 -Version 1.0.0` crea el ZIP de descarga.
 
 ## Créditos
 

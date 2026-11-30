@@ -16,7 +16,13 @@ $source = @($PSScriptRoot, (Join-Path $PSScriptRoot '..\dist\WebcamUsb')) |
     Where-Object { Test-Path -LiteralPath (Join-Path $_ 'webcam-usb.exe') } | Select-Object -First 1
 if (-not $source) { throw 'No hay nada que instalar. Ejecuta antes installer\package.ps1.' }
 $missing = $files | Where-Object { -not (Test-Path -LiteralPath (Join-Path $source $_)) }
-if ($missing) { throw "Faltan archivos en ${source}: $($missing -join ', ')" }
+if ($missing) {
+    $hint = ''
+    if ($missing -contains 'adb.exe') {
+        $hint = ' Copia adb.exe, AdbWinApi.dll y AdbWinUsbApi.dll desde las platform-tools de Android (ver README.md).'
+    }
+    throw "Faltan archivos en ${source}: $($missing -join ', ').$hint"
+}
 if ((Resolve-Path -LiteralPath $source).Path -eq $target) {
     throw 'Ejecuta el instalador desde la carpeta empaquetada, no desde la instalada.'
 }
