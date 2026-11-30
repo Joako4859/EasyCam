@@ -19,6 +19,10 @@ aparece en el navegador como **Webcam USB**.
 
 No hace falta compilar nada.
 
+La app del celular también se publica suelta (`EasyCam-x.y.z.apk`): puedes descargarla en el
+celular e instalarla desde ahí. La PC sigue necesitando el ZIP y `adb` (paso 3), que es lo
+que mantiene la conexión por USB cada vez que usas la cámara.
+
 1. Descarga `EasyCam-x.y.z.zip` desde la
    [última versión](https://github.com/Joako4859/EasyCam/releases/latest).
 2. Haz clic derecho en el ZIP, entra en *Propiedades* y, si aparece, marca
