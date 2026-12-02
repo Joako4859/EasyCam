@@ -146,7 +146,7 @@ void status() {
     CHECK(DescribeView({LinkState::Unauthorized, false, L"", L"", false}).overlay ==
           L"Autoriza esta PC en la pantalla del celular.");
     CHECK(DescribeView({LinkState::AppNotRunning, false, L"", L"", false}).overlay ==
-          L"Abre Webcam USB en el celular y toca Iniciar.");
+          L"Abre EasyCam en el celular y toca Iniciar.");
     CHECK(DescribeView({LinkState::VersionMismatch, false, L"", L"", false}).overlay ==
           L"El programa y la app son de versiones distintas. Actualiza ambos.");
     CHECK(DescribeView({LinkState::Connected, false, L"x", L"", false}).overlay ==

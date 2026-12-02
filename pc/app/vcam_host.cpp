@@ -35,7 +35,7 @@ bool VirtualCameraHost::Start() {
     if (camera_) return true;
     error_.clear();
     if (!IsRegistered()) {
-        error_ = L"La cámara no está instalada. Ejecuta installer\\install.ps1 como administrador.";
+        error_ = L"La cámara no está instalada. Vuelve a ejecutar el instalador de EasyCam.";
         return false;
     }
     if (!mediaFoundation_) {
@@ -49,7 +49,7 @@ bool VirtualCameraHost::Start() {
     winrt::com_ptr<IMFVirtualCamera> camera;
     HRESULT hr = MFCreateVirtualCamera(
         MFVirtualCameraType_SoftwareCameraSource, MFVirtualCameraLifetime_Session,
-        MFVirtualCameraAccess_CurrentUser, L"Webcam USB", ClsidText().c_str(), nullptr, 0,
+        MFVirtualCameraAccess_CurrentUser, L"EasyCam", ClsidText().c_str(), nullptr, 0,
         camera.put());
     if (FAILED(hr)) {
         error_ = Describe(L"crear", hr);

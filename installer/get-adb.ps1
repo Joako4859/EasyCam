@@ -1,22 +1,17 @@
-# Descarga de Google las platform-tools de Android y copia adb a la carpeta indicada.
-# Pide aceptar las condiciones de Google y comprueba que los archivos esten firmados por
-# Google antes de copiarlos. Lo llama install.ps1 cuando adb no viene en la carpeta.
-# Uso:  .\get-adb.ps1 -Destination <carpeta>
+# Descarga de Google las platform-tools de Android y copia adb a la carpeta indicada, tras
+# comprobar que los archivos esten firmados por Google. Lo llama el instalador de EasyCam
+# cuando adb falta y la persona marco que acepta las condiciones del SDK de Android
+# (https://developer.android.com/studio/terms).
+# Uso:  .\get-adb.ps1 -Destination <carpeta> -AcceptedTerms
 param(
     [Parameter(Mandatory)][string]$Destination,
     [string]$Url = 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip',
-    [scriptblock]$Ask = { Read-Host 'Escribe ACEPTO para aceptarlas y descargar adb' }
+    [switch]$AcceptedTerms
 )
 $ErrorActionPreference = 'Stop'
 $needed = @('adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll')
 
-Write-Host ''
-Write-Host 'Webcam USB necesita adb, la herramienta de Google que comunica la PC con el celular.'
-Write-Host 'Se descargaran las "SDK Platform-Tools" (unos pocos MB) desde:'
-Write-Host "  $Url"
-Write-Host 'Antes debes aceptar las condiciones del SDK de Android. Puedes leerlas en:'
-Write-Host '  https://developer.android.com/studio/terms'
-if ("$(& $Ask)".Trim() -cne 'ACEPTO') {
+if (-not $AcceptedTerms) {
     throw 'No se aceptaron las condiciones de Google: no se descargo nada.'
 }
 

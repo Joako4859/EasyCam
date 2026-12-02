@@ -15,7 +15,7 @@ const wchar_t* LinkText(LinkState state) {
         case LinkState::NoDevice:
             return L"Conecta el celular por USB con la depuración USB activada.";
         case LinkState::Unauthorized: return L"Autoriza esta PC en la pantalla del celular.";
-        case LinkState::AppNotRunning: return L"Abre Webcam USB en el celular y toca Iniciar.";
+        case LinkState::AppNotRunning: return L"Abre EasyCam en el celular y toca Iniciar.";
         case LinkState::VersionMismatch:
             return L"El programa y la app son de versiones distintas. Actualiza ambos.";
         case LinkState::Connected: return L"";

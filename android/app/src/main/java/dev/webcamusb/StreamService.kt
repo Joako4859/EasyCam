@@ -62,7 +62,7 @@ class StreamService : Service() {
         )
         return Notification.Builder(this, "stream")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Webcam USB activa")
+            .setContentTitle("EasyCam activa")
             .setContentIntent(open)
             .setOngoing(true)
             .build()

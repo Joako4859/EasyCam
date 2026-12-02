@@ -46,7 +46,7 @@ int RunTestPattern() {
         Say(L"\n");
         writer.reset();
     } else {
-        Say(L"Cámara \"Webcam USB\" encendida con imagen de prueba.\nPulsa Enter para apagarla.\n");
+        Say(L"Cámara \"EasyCam\" encendida con imagen de prueba.\nPulsa Enter para apagarla.\n");
     }
     std::thread input([] {
         wchar_t line[8];

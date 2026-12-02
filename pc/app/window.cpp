@@ -580,7 +580,7 @@ int MainWindow::Run() {
     RECT bounds{0, 0, LONG(std::lround(kClientW * dpi_ / 96)),
                 LONG(std::lround(kClientH * dpi_ / 96))};
     AdjustWindowRectExForDpi(&bounds, style, FALSE, 0, UINT(dpi_));
-    CreateWindowExW(0, kWindowClass, L"Webcam USB", style, CW_USEDEFAULT, CW_USEDEFAULT,
+    CreateWindowExW(0, kWindowClass, L"EasyCam", style, CW_USEDEFAULT, CW_USEDEFAULT,
                     bounds.right - bounds.left, bounds.bottom - bounds.top, nullptr, nullptr,
                     instance, this);
     if (!window_ || !renderer_.Create(window_)) return 1;

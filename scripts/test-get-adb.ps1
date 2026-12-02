@@ -27,11 +27,11 @@ function New-FakeZip([string]$Name, [scriptblock]$Change) {
 }
 
 # Ejecuta el descargador y devuelve el mensaje de error, o vacio si termino bien.
-function Invoke-Getter([string]$Name, [string]$Url, [string]$Answer = 'ACEPTO') {
+function Invoke-Getter([string]$Name, [string]$Url, [bool]$Accepted = $true) {
     $destination = Join-Path $work "destino-$Name"
     New-Item -ItemType Directory -Path $destination | Out-Null
     $message = ''
-    try { & $script -Destination $destination -Url $Url -Ask { $Answer }.GetNewClosure() | Out-Null }
+    try { & $script -Destination $destination -Url $Url -AcceptedTerms:$Accepted | Out-Null }
     catch { $message = "$($_.Exception.Message)" }
     [pscustomobject]@{ Error = $message; Files = @(Get-ChildItem -LiteralPath $destination -Force | ForEach-Object Name) }
 }
@@ -68,11 +68,9 @@ try {
     Assert-That ($r.Files.Count -eq 0) 'quedaron archivos'
 
     Write-Host 'sin aceptar las condiciones no descarga nada'
-    foreach ($answer in '', 'no', 'acepto', 's') {
-        $r = Invoke-Getter "no-$([guid]::NewGuid().ToString('N'))" 'file:///C:/no/existe.zip' $answer
-        Assert-That ($r.Error -match 'condiciones') "respuesta '$answer': '$($r.Error)'"
-        Assert-That ($r.Files.Count -eq 0) 'quedaron archivos'
-    }
+    $r = Invoke-Getter 'sinaceptar' 'file:///C:/no/existe.zip' $false
+    Assert-That ($r.Error -match 'condiciones') "mensaje: '$($r.Error)'"
+    Assert-That ($r.Files.Count -eq 0) 'quedaron archivos'
 
     Write-Host 'un fallo de descarga se explica y no deja restos'
     $r = Invoke-Getter 'caida' 'file:///C:/no/existe.zip'

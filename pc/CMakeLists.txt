@@ -46,7 +46,7 @@ target_link_libraries(webcam_vcam PRIVATE wcu_vcam_core)
 enable_language(RC)
 add_executable(webcam app/main.cpp app/vcam_host.cpp app/window.cpp app/renderer.cpp app/app.rc)
 # "webcam.exe" ya lo usa otro programa (Sony Imaging Edge Webcam).
-set_target_properties(webcam PROPERTIES OUTPUT_NAME webcam-usb)
+set_target_properties(webcam PROPERTIES OUTPUT_NAME EasyCam)
 # Sin consola; se conserva wmain como entrada.
 target_link_options(webcam PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup)
 target_link_libraries(webcam PRIVATE wcu_vcam_core d2d1 dwrite dwmapi user32 gdi32)
@@ -56,10 +56,14 @@ target_link_libraries(dll_test PRIVATE wcu_vcam_core)
 target_compile_definitions(dll_test PRIVATE WCU_VCAM_DLL=L"$<TARGET_FILE:webcam_vcam>")
 add_dependencies(dll_test webcam_vcam)
 
-add_test(NAME installer_names_test COMMAND ${CMAKE_COMMAND}
+add_test(NAME brand_names_test COMMAND ${CMAKE_COMMAND}
     -DPROGRAM=$<TARGET_FILE_BASE_NAME:webcam>
-    -DINSTALLERS=${CMAKE_CURRENT_SOURCE_DIR}/../installer
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_names_test.cmake)
+    -DROOT=${CMAKE_CURRENT_SOURCE_DIR}/..
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/brand_names_test.cmake)
+
+add_test(NAME installer_script_test COMMAND ${CMAKE_COMMAND}
+    -DROOT=${CMAKE_CURRENT_SOURCE_DIR}/..
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_script_test.cmake)
 
 wcu_add_test(protocol_test tests/protocol_test.cpp)
 target_compile_definitions(protocol_test PRIVATE
@@ -86,9 +90,6 @@ foreach(name frame_queue_test decoder_test pipeline_test performance_test settin
     wcu_add_test(${name} tests/${name}.cpp)
     target_link_libraries(${name} PRIVATE wcu_app)
 endforeach()
-add_test(NAME installer_files_test COMMAND ${CMAKE_COMMAND}
-    -DINSTALLERS=${CMAKE_CURRENT_SOURCE_DIR}/../installer
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_files_test.cmake)
 
 wcu_add_test(icon_test tests/icon_test.cpp)
 target_compile_definitions(icon_test PRIVATE WCU_APP_EXE=L"$<TARGET_FILE:webcam>")

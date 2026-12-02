@@ -1,21 +1,24 @@
-# Compila todo y arma dist\WebcamUsb, la carpeta que se instala.
-# Uso (desde la raiz del proyecto):  .\installer\package.ps1
+# Compila todo y arma las descargas: dist\EasyCam-Setup-<version>.exe y
+# dist\EasyCam-<version>.apk.
+# Uso (desde la raiz del proyecto):  .\installer\package.ps1 -Version 1.1.0
+param([Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version)
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
 . "$root\scripts\env.ps1"
-$dist = Join-Path $root 'dist\WebcamUsb'
-
-# Los mismos nombres que usan install.ps1 y uninstall.ps1.
-$files = @(
-    'webcam-usb.exe', 'vcam.dll', 'adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll',
-    'webcam-usb.apk', 'install.ps1', 'uninstall.ps1', 'get-adb.ps1', 'README.md'
-)
+$iscc = "$DevTools\innosetup\ISCC.exe"
+$dist = Join-Path $root 'dist'
+$stage = Join-Path $dist 'EasyCam'
 
 function Invoke-Step([scriptblock]$Step) {
     & $Step
     if ($LASTEXITCODE -ne 0) { throw "Fallo: $Step" }
 }
+
+if (-not (Select-String -LiteralPath "$root\android\app\build.gradle.kts" -SimpleMatch "versionName = `"$Version`"" -Quiet)) {
+    throw "La version $Version no es el versionName de android\app\build.gradle.kts."
+}
+if (-not (Test-Path -LiteralPath $iscc)) { throw "Falta Inno Setup: $iscc" }
 
 if (-not (Test-Path "$root\pc\build\CMakeCache.txt")) {
     Invoke-Step { cmake --preset x64 -S "$root\pc" }
@@ -23,26 +26,23 @@ if (-not (Test-Path "$root\pc\build\CMakeCache.txt")) {
 Invoke-Step { cmake --build "$root\pc\build" --config Release }
 Invoke-Step { & "$root\android\gradlew.bat" -p "$root\android" assembleDebug --console=plain -q }
 
-$tools = Join-Path $env:ANDROID_HOME 'platform-tools'
 $sources = @{
-    'webcam-usb.exe'   = "$root\pc\build\Release\webcam-usb.exe"
-    'vcam.dll'         = "$root\pc\build\Release\vcam.dll"
-    'adb.exe'          = "$tools\adb.exe"
-    'AdbWinApi.dll'    = "$tools\AdbWinApi.dll"
-    'AdbWinUsbApi.dll' = "$tools\AdbWinUsbApi.dll"
-    'webcam-usb.apk'   = "$root\android\app\build\outputs\apk\debug\app-debug.apk"
-    'install.ps1'      = "$root\installer\install.ps1"
-    'uninstall.ps1'    = "$root\installer\uninstall.ps1"
-    'get-adb.ps1'      = "$root\installer\get-adb.ps1"
-    'README.md'        = "$root\README.md"
+    'EasyCam.exe'     = "$root\pc\build\Release\EasyCam.exe"
+    'vcam.dll'        = "$root\pc\build\Release\vcam.dll"
+    'EasyCam.apk'     = "$root\android\app\build\outputs\apk\debug\app-debug.apk"
+    'NOTICE-vcam.txt' = "$root\pc\vcam\NOTICE"
+    'README.md'       = "$root\README.md"
+}
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+foreach ($name in $sources.Keys) {
+    Copy-Item -LiteralPath $sources[$name] -Destination (Join-Path $stage $name) -Force
 }
 
-New-Item -ItemType Directory -Force -Path $dist | Out-Null
-foreach ($name in $files) {
-    Copy-Item -LiteralPath $sources[$name] -Destination (Join-Path $dist $name) -Force
-}
-# Licencias de lo que se redistribuye.
-Copy-Item -LiteralPath "$tools\NOTICE.txt" -Destination (Join-Path $dist 'NOTICE-platform-tools.txt') -Force
-Copy-Item -LiteralPath "$root\pc\vcam\NOTICE" -Destination (Join-Path $dist 'NOTICE-vcam.txt') -Force
+Invoke-Step { & $iscc /Qp "/DAppVersion=$Version" "/DStageDir=$stage" "/DOutputDir=$dist" "$root\installer\easycam.iss" }
+Copy-Item -LiteralPath (Join-Path $stage 'EasyCam.apk') -Destination (Join-Path $dist "EasyCam-$Version.apk") -Force
 
-Write-Host "Listo: $dist" -ForegroundColor Green
+foreach ($name in "EasyCam-Setup-$Version.exe", "EasyCam-$Version.apk") {
+    $path = Join-Path $dist $name
+    Write-Host "Listo: $path" -ForegroundColor Green
+    Write-Host "SHA-256: $((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLower())"
+}

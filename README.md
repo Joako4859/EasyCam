@@ -1,7 +1,7 @@
-# Webcam USB
+# EasyCam
 
 Usa un celular Android como webcam de Windows 11, solo por cable USB, sin OBS. La cámara
-aparece en el navegador como **Webcam USB**.
+aparece en el navegador como **EasyCam**.
 
 ## Requisitos
 
@@ -17,44 +17,33 @@ aparece en el navegador como **Webcam USB**.
 
 ## Descargar e instalar
 
-No hace falta compilar nada.
+No hace falta compilar nada. Se necesita Internet al instalar por primera vez.
 
-La app del celular también se publica suelta (`EasyCam-x.y.z.apk`): puedes descargarla en el
-celular e instalarla desde ahí. La PC sigue necesitando el ZIP.
+1. En el celular, activa la depuración USB (arriba), conéctalo y acepta *¿Permitir
+   depuración por USB?* si aparece.
+2. En la PC, descarga `EasyCam-Setup-x.y.z.exe` desde la
+   [última versión](https://github.com/Joako4859/EasyCam/releases/latest) y ábrelo.
+3. El programa no está firmado: si aparece *Windows protegió su PC*, pulsa *Más
+   información > Ejecutar de todas formas*. Con *Control inteligente de aplicaciones*
+   activado, Windows puede bloquearlo sin ofrecer esa opción.
+4. Acepta el permiso de administrador.
+5. El instalador descarga de Google `adb`, la herramienta que comunica la PC con el
+   celular. Lee las condiciones del SDK de Android y, si las aceptas, marca la casilla. Antes
+   de instalarla comprueba que esté firmada por Google.
+6. Pulsa *Instalar*. La pantalla final dice si la app quedó instalada en el celular. Si no,
+   acepta el aviso en el celular y vuelve a ejecutar el instalador, o instala ahí
+   `EasyCam-x.y.z.apk`, que se descarga de la misma página.
+7. Abre **EasyCam** en el celular, toca **Medir cámara** una vez y espera a que termine.
 
-1. Descarga `EasyCam-x.y.z.zip` desde la
-   [última versión](https://github.com/Joako4859/EasyCam/releases/latest).
-2. Haz clic derecho en el ZIP, entra en *Propiedades* y, si aparece, marca
-   **Desbloquear**. Después descomprímelo.
-3. Conecta el celular.
-4. Abre PowerShell **como administrador**, entra en la carpeta con `cd` y ejecuta:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-   ```
-
-5. El instalador necesita `adb`, la herramienta de Google que comunica la PC con el celular.
-   Te mostrará el enlace a las condiciones del SDK de Android; si las aceptas, escribe
-   `ACEPTO`. La descargará de Google y comprobará que esté firmada por Google.
-6. Acepta en el celular *¿Permitir depuración por USB?*, marcando *Permitir siempre*. Si el
-   instalador avisa que no pudo instalar la app, vuelve a ejecutarlo.
-7. Abre la app **Webcam USB** en el celular, toca **Medir cámara** una vez y espera a que
-   termine.
-
-Sin Internet, puedes copiar tú `adb.exe`, `AdbWinApi.dll` y `AdbWinUsbApi.dll` de las
-[Platform-Tools](https://developer.android.com/tools/releases/platform-tools) en la carpeta
-antes de ejecutar el instalador.
-
-`-ExecutionPolicy Bypass` permite ese script solo en esa ejecución; no cambia la
-configuración de Windows. Con el celular conectado, instala también la app. El programa no
-está firmado, así que Windows puede mostrar advertencias.
+Si tenías la versión anterior (*Webcam USB*), el instalador la quita y conserva tus
+ajustes. En el navegador tendrás que elegir la cámara **EasyCam**.
 
 ## Uso diario
 
 1. Conecta el cable.
-2. En el celular, abre **Webcam USB** y toca **Iniciar**. Puedes apagar la pantalla.
-3. En la PC, abre **Webcam USB** desde el menú Inicio.
-4. En el navegador, elige la cámara **Webcam USB**.
+2. En el celular, abre **EasyCam** y toca **Iniciar**. Puedes apagar la pantalla.
+3. En la PC, abre **EasyCam** desde el menú Inicio.
+4. En el navegador, elige la cámara **EasyCam**.
 
 La cámara existe solo mientras el programa de la PC está abierto. Pon el celular en
 horizontal; si la imagen sale girada, usa **Girar**.
@@ -82,7 +71,7 @@ moverte, **Espacio** o **Intro** para pulsar, flechas para los controles desliza
 |---|---|
 | Conecta el celular por USB… | Revisa el cable y la depuración USB |
 | Autoriza esta PC… | Acepta el aviso en el celular |
-| Abre Webcam USB en el celular y toca Iniciar | Eso mismo |
+| Abre EasyCam en el celular y toca Iniciar | Eso mismo |
 | El navegador muestra *SIN SEÑAL* | El programa está abierto pero no llega video |
 | La cámara no aparece | Reinicia el navegador; si sigue, vuelve a instalar |
 
@@ -90,21 +79,23 @@ No incluye audio: usa el micrófono de la PC.
 
 ## Desinstalar
 
-Cierra el programa y, en PowerShell como administrador:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File "C:\Program Files\WebcamUsb\uninstall.ps1"
-```
+Cierra el programa y entra en *Configuración > Aplicaciones > Aplicaciones instaladas >
+EasyCam > Desinstalar*.
 
 La app del celular se quita como cualquier otra. Los ajustes quedan en
 `%LOCALAPPDATA%\WebcamUsb`.
 
 ## Compilar
 
-Necesita Visual Studio Build Tools 2022, JDK 17, el SDK de Android y Gradle en las rutas de
-`scripts\env.ps1` y `scripts/test.sh`; ajústalas a tu equipo. `sh scripts/test.sh all`
-compila y prueba; `installer\package.ps1` arma `dist\WebcamUsb` y
-`installer\release.ps1 -Version 1.0.0` crea el ZIP de descarga.
+Necesita Visual Studio Build Tools 2022, JDK 17, el SDK de Android, Gradle e Inno Setup 6.7
+en las rutas de `scripts\env.ps1`, `scripts/test.sh` e `installer\package.ps1`; ajústalas a
+tu equipo.
+
+- `sh scripts/test.sh all` compila y prueba.
+- `scripts\test-get-adb.ps1`, `scripts\test-phone-app.ps1` y `scripts\test-installer.ps1`
+  prueban la descarga de `adb`, la instalación de la app del celular y el instalador sin
+  tocar la instalación real.
+- `installer\package.ps1 -Version 1.1.0` deja las descargas en `dist\`.
 
 ## Créditos
 

@@ -148,7 +148,7 @@ void Renderer::DrawLogo(float x, float y, float size) {
 void Renderer::DrawHeader(const Layout& layout, const UiState& state) {
     const Box& h = layout.header;
     DrawLogo(16, h.y + (h.h - 24) / 2, 24);
-    Text(L"Webcam USB", D2D1::RectF(50, h.y, 250, h.y + h.h), title_.get(), kText);
+    Text(L"EasyCam", D2D1::RectF(50, h.y, 250, h.y + h.h), title_.get(), kText);
 
     const D2D1_RECT_F pill =
         D2D1::RectF(h.w - 16 - 128, h.y + 9, h.w - 16, h.y + h.h - 9);
